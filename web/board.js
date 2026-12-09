@@ -31,6 +31,9 @@ class ChessBoard {
     this.el.addEventListener("pointerup", (e) => this._up(e));
     this.el.addEventListener("pointercancel", () => this._endDrag());
     this.el.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Impede o "arrastar" nativo do navegador (texto/imagem fantasma do tabuleiro).
+    this.el.addEventListener("dragstart", (e) => e.preventDefault());
+    this.el.addEventListener("selectstart", (e) => e.preventDefault());
   }
 
   set({ fen, legal, lastMove, interactive, flipped, marks, check } = {}) {
@@ -183,6 +186,8 @@ class ChessBoard {
   }
 
   _down(e) {
+    if (e.pointerType === "mouse") e.preventDefault(); // sem seleção de texto nem drag nativo
+    if (window.getSelection) window.getSelection().removeAllRanges();
     const name = this._square(e);
     if (e.button === 2) {
       if (!name) return;
