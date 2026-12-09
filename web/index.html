@@ -2,60 +2,102 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16181d">
   <title>ChessCheck 2000</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <h1>ChessCheck <span>2000</span></h1>
-    <nav>
-      <button class="tab active" data-tab="play">Jogar</button>
-      <button class="tab" data-tab="exercises">Exercícios</button>
-      <button class="tab" data-tab="analysis">Analisar partida</button>
-      <button class="tab" data-tab="tracks">Trilhas</button>
-      <button class="tab" data-tab="method">Método</button>
+  <header class="topbar">
+    <div class="brand">♞&#xFE0E; ChessCheck <span>2000</span></div>
+    <nav class="tabs" aria-label="Seções">
+      <button class="tab active" data-tab="home"><i aria-hidden="true">⌂</i><b>Início</b></button>
+      <button class="tab" data-tab="play"><i aria-hidden="true">♟&#xFE0E;</i><b>Jogar</b></button>
+      <button class="tab" data-tab="exercises"><i aria-hidden="true">✦</i><b>Exercícios</b></button>
+      <button class="tab" data-tab="analysis"><i aria-hidden="true">⌕</i><b>Análise</b></button>
+      <button class="tab" data-tab="tracks"><i aria-hidden="true">☰</i><b>Trilhas</b></button>
     </nav>
-    <label class="rating">Seu rating <input id="rating" type="number" min="400" max="3000" value="1200"></label>
+    <div class="top-actions">
+      <button id="sound-toggle" class="icon-btn" title="Som ligado/desligado" aria-label="Som">🔊</button>
+      <label class="rating-chip" title="Seu rating atual: define trilha, exercícios e o nível das explicações">
+        Elo <input id="rating" type="number" min="400" max="3000" step="10" value="1200" inputmode="numeric">
+      </label>
+    </div>
   </header>
 
   <main>
+    <!-- ======================================================= INÍCIO == -->
+    <section id="home" class="panel active">
+      <div class="home-grid">
+        <div class="card hero">
+          <p class="eyebrow">Sua trilha atual</p>
+          <h2 id="home-track-title">—</h2>
+          <p id="home-track-sub" class="muted"></p>
+          <div class="progress"><div id="home-track-bar"></div></div>
+          <p id="home-track-range" class="muted small"></p>
+        </div>
+
+        <div class="card">
+          <h3>Treino de hoje</h3>
+          <p class="muted small">Rotina diária de 30 a 60 minutos (Seção 3.2)</p>
+          <ul id="home-routine" class="routine"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Métricas de aprovação</h3>
+          <p class="muted small">Últimas partidas analisadas e exercícios</p>
+          <div id="home-metrics" class="metrics"></div>
+        </div>
+
+        <div class="card">
+          <h3>Dica de hoje</h3>
+          <p id="home-tip"></p>
+          <h3 class="mt">Atividade recente</h3>
+          <ul id="home-recent" class="recent"></ul>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================================================== JOGAR == -->
-    <section id="play" class="panel active">
+    <section id="play" class="panel">
       <div class="layout">
-        <div>
+        <div class="board-col">
+          <div class="player-bar" id="play-top"><span class="who"></span><span class="mat"></span></div>
           <div id="play-board" class="board"></div>
+          <div class="player-bar" id="play-bottom"><span class="who"></span><span class="mat"></span></div>
           <div class="nav">
             <button id="play-undo" title="Desfazer seu último lance">↶ Desfazer</button>
             <button id="play-flip" title="Girar o tabuleiro">⇅ Girar</button>
-            <button id="play-resign">🏳 Abandonar</button>
+            <button id="play-resign">⚑ Abandonar</button>
           </div>
         </div>
         <div class="side">
-          <div class="card">
-            <h3>Nova partida contra a IA</h3>
+          <div id="play-banner" class="card banner" hidden></div>
+          <details id="play-setup" class="card setup" open>
+            <summary><h3>Nova partida contra a IA</h3></summary>
             <div class="form">
-              <label>Jogar de
-                <select id="play-color">
-                  <option value="white">Brancas</option><option value="black">Pretas</option><option value="random">Aleatório</option>
-                </select>
-              </label>
-              <label>Força da IA (Elo)
-                <input id="play-strength" type="number" min="400" max="3200" step="50" value="1200">
+              <div class="seg" role="radiogroup" aria-label="Cor">
+                <label><input type="radio" name="play-color" value="white" checked><span>♔&#xFE0E; Brancas</span></label>
+                <label><input type="radio" name="play-color" value="black"><span>♚&#xFE0E; Pretas</span></label>
+                <label><input type="radio" name="play-color" value="random"><span>? Sorteio</span></label>
+              </div>
+              <label>Força da IA: <b id="play-strength-label">1200</b>
+                <input id="play-strength" type="range" min="400" max="3200" step="50" value="1200">
               </label>
               <label class="check"><input id="play-feedback" type="checkbox" checked> Classificar meus lances durante a partida</label>
-              <label>Posição inicial (FEN, opcional)
-                <input id="play-fen" type="text" placeholder="em branco = posição inicial">
-              </label>
-              <button id="play-new" class="primary">Começar</button>
+              <details class="more">
+                <summary>Começar de uma posição (FEN)</summary>
+                <input id="play-fen" type="text" placeholder="em branco = posição inicial" spellcheck="false">
+              </details>
+              <button id="play-new" class="primary big">Começar partida</button>
             </div>
-            <p id="play-status" class="status"></p>
-          </div>
+          </details>
+          <p id="play-status" class="status-pill" hidden></p>
           <div id="play-feedback-box" class="card" hidden></div>
           <div id="coach-play" class="card coach" hidden></div>
           <div class="card">
+            <h3>Lances</h3>
             <div id="play-moves" class="movelist"></div>
-            <button id="play-analyze" hidden>🔎 Analisar esta partida</button>
           </div>
           <details class="card ccat">
             <summary>Checklist CCAT antes de cada lance</summary>
@@ -76,72 +118,85 @@
         <button class="subtab active" data-sub="tactics">Táticas</button>
         <button class="subtab" data-sub="drills">Finais</button>
         <button class="subtab" data-sub="mistakes">Meus erros</button>
-        <span id="ex-stats" class="muted"></span>
+        <label id="ex-track-wrap" class="inline">Trilha <select id="ex-track"></select></label>
       </div>
-      <div class="layout">
-        <div>
+      <div class="layout ex-layout">
+        <div class="card ex-prompt">
+          <div class="ex-head">
+            <h3 id="ex-title"></h3>
+            <span id="ex-streak" class="streak" hidden></span>
+          </div>
+          <p id="ex-prompt"></p>
+          <p id="ex-result" class="status"></p>
+          <div class="progress small-bar"><div id="ex-progress"></div></div>
+          <p id="ex-stats" class="muted small"></p>
+        </div>
+        <div class="board-col ex-board-col">
           <div id="ex-board" class="board"></div>
           <div class="nav">
-            <button id="ex-retry">↺ Tentar de novo</button>
-            <button id="ex-solution">💡 Ver solução</button>
+            <button id="ex-retry">↺ Recomeçar</button>
+            <button id="ex-solution">💡 Dica</button>
             <button id="ex-next" class="primary">Próximo ▶</button>
           </div>
         </div>
-        <div class="side">
-          <div class="card">
-            <label id="ex-track-wrap">Trilha
-              <select id="ex-track"></select>
-            </label>
-            <h3 id="ex-title"></h3>
-            <p id="ex-prompt"></p>
-            <p id="ex-result" class="status"></p>
-          </div>
-          <div id="ex-list" class="card exlist"></div>
-        </div>
+        <details class="card ex-list-card" open>
+          <summary><h3>Lista</h3></summary>
+          <div id="ex-list" class="exlist"></div>
+        </details>
       </div>
     </section>
 
     <!-- ======================================================= ANÁLISE == -->
     <section id="analysis" class="panel">
-      <div class="input-row">
-        <textarea id="pgn" placeholder="Cole aqui o PGN da partida..."></textarea>
+      <div class="card input-card">
+        <textarea id="pgn" placeholder="Cole aqui o PGN da partida (ou termine uma partida na aba Jogar e clique em Analisar)..." spellcheck="false"></textarea>
         <div class="controls">
-          <label>Profundidade <input id="depth" type="number" min="6" max="30" value="14"></label>
-          <label>Eu joguei de
-            <select id="side"><option value="white">Brancas</option><option value="black">Pretas</option></select>
+          <div class="seg" role="radiogroup" aria-label="Eu joguei de">
+            <label><input type="radio" name="side" value="white" checked><span>Joguei de Brancas</span></label>
+            <label><input type="radio" name="side" value="black"><span>Joguei de Pretas</span></label>
+          </div>
+          <label class="inline">Profundidade
+            <select id="depth"><option value="10">Rápida (10)</option><option value="14" selected>Normal (14)</option><option value="18">Profunda (18)</option></select>
           </label>
           <button id="analyze" class="primary">Analisar</button>
-          <p id="status" class="status"></p>
         </div>
+        <p id="status" class="status"></p>
       </div>
 
       <div id="result" hidden>
-        <div class="board-area">
-          <div class="evalbar"><div id="evalfill"></div><span id="evaltext"></span></div>
-          <div>
-            <div id="board" class="board"></div>
+        <div class="card chart-card">
+          <svg id="evalchart" viewBox="0 0 600 120" preserveAspectRatio="none" aria-label="Gráfico de vantagem"></svg>
+        </div>
+        <div class="layout">
+          <div class="board-col">
+            <div class="board-with-eval">
+              <div class="evalbar"><div id="evalfill"></div><span id="evaltext"></span></div>
+              <div id="board" class="board"></div>
+            </div>
             <div class="nav">
-              <button data-nav="first">⏮</button><button data-nav="prev">◀</button>
-              <button data-nav="next">▶</button><button data-nav="last">⏭</button>
+              <button data-nav="first" aria-label="Início">⏮</button><button data-nav="prev" aria-label="Anterior">◀</button>
+              <button data-nav="next" aria-label="Próximo">▶</button><button data-nav="last" aria-label="Fim">⏭</button>
             </div>
           </div>
           <div class="side">
             <div id="moveinfo" class="card"></div>
             <div id="coachbox" class="card coach" hidden></div>
+            <div id="moves" class="moves card"></div>
           </div>
         </div>
-        <div class="lower">
-          <div id="moves" class="moves card"></div>
-          <div id="summary" class="card"></div>
-        </div>
+        <div id="summary" class="card"></div>
       </div>
     </section>
 
-    <section id="tracks" class="panel"></section>
-    <section id="method" class="panel"></section>
+    <section id="tracks" class="panel">
+      <div id="tracks-list"></div>
+      <h2 class="section-title">Método de treino</h2>
+      <div id="method"></div>
+    </section>
   </main>
 
   <div id="promo" class="promo" hidden></div>
+  <div id="toast" class="toast" hidden></div>
   <script src="/static/board.js"></script>
   <script src="/static/app.js"></script>
 </body>

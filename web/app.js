@@ -12,7 +12,9 @@ const LABELS_PT = {
   Miss: "Oportunidade perdida", Blunder: "Capivarada",
 };
 const GOOD_LABELS = new Set(["Brilliant", "Great", "Best", "Excellent", "Book"]);
+const BAD_LABELS = new Set(["Mistake", "Miss", "Blunder"]);
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, attrs = {}, ...children) => {
@@ -26,6 +28,12 @@ const el = (tag, attrs = {}, ...children) => {
   for (const c of children.flat()) if (c != null) node.append(c);
   return node;
 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const radio = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+const setRadio = (name, value) => {
+  const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (r) r.checked = true;
+};
 
 const rating = () => parseInt($("rating").value, 10) || 1200;
 const store = {
@@ -34,12 +42,27 @@ const store = {
 };
 
 async function api(path, body) {
-  const res = await fetch(path, body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(path, body === undefined ? {} : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Servidor fora do ar. Verifique se o uvicorn ainda está rodando.");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : res.statusText);
   return data;
+}
+
+let toastTimer = null;
+function toast(msg, kind = "error") {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast " + kind;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, kind === "error" ? 5000 : 2800);
 }
 
 function badge(label) {
@@ -51,6 +74,20 @@ function setStatus(node, text, kind = "") {
   node.textContent = text;
 }
 
+/** Registro de atividades (alimenta o painel Início). */
+const activity = {
+  all() { return store.get("log", []); },
+  add(entry) {
+    const log = this.all();
+    log.push({ t: Date.now(), ...entry });
+    store.set("log", log.slice(-400));
+  },
+  today() {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    return this.all().filter((e) => e.t >= start.getTime());
+  },
+};
+
 async function askCoach(box, m) {
   box.hidden = false;
   box.replaceChildren(el("p", { class: "muted" }, "Consultando o Coach..."));
@@ -61,7 +98,7 @@ async function askCoach(box, m) {
       best_engine_move: m.best_engine_move, pv_line: m.pv_line || [],
     });
     box.replaceChildren(
-      el("h3", {}, r.move_label),
+      el("h3", {}, "🎓 ", r.move_label),
       el("p", {}, el("b", {}, r.one_sentence_summary)),
       el("p", {}, r.detailed_explanation),
       el("p", {}, "Conceito: ", el("b", {}, r.tactical_concept)),
@@ -70,6 +107,7 @@ async function askCoach(box, m) {
         ? "Coach offline (gratuito): explicação gerada pelo Stockfish e por regras do tabuleiro."
         : "Explicação gerada pelo Claude."),
     );
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     box.replaceChildren(el("p", { class: "fail" }, "Coach indisponível: " + e.message));
   }
@@ -90,95 +128,193 @@ function pgnFrom(sans, startFen, result = "*") {
   return out + result;
 }
 
+/** Peças capturadas e saldo de material a partir do FEN. */
+const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const FULL = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+function material(fen) {
+  const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (const ch of fen.split(" ")[0]) {
+    const lc = ch.toLowerCase();
+    if (lc in VALUES) count[ch === lc ? "b" : "w"][lc]++;
+  }
+  const score = (c) => Object.entries(count[c]).reduce((s, [p, n]) => s + VALUES[p] * n, 0);
+  // capturou[c] = peças do adversário que faltam (aproximação: ignora promoções)
+  const captured = (c) => {
+    const opp = c === "w" ? "b" : "w";
+    let s = "";
+    for (const p of ["q", "r", "b", "n", "p"]) {
+      const missing = Math.max(0, FULL[p] - count[opp][p]);
+      s += ChessBoard.glyph(opp === "w" ? p.toUpperCase() : p).repeat(missing);
+    }
+    return s;
+  };
+  const diff = score("w") - score("b");
+  return { w: { caps: captured("w"), plus: diff > 0 ? diff : 0 }, b: { caps: captured("b"), plus: diff < 0 ? -diff : 0 } };
+}
+
+function renderBar(node, { name, color, fen, turn }) {
+  const mat = material(fen)[color];
+  const who = node.querySelector(".who");
+  who.replaceChildren(el("span", { class: "dot-c", style: `background:${color === "w" ? "#f2f2f2" : "#222"}` }), name);
+  who.classList.toggle("turn", !!turn);
+  node.querySelector(".mat").replaceChildren(...[mat.caps, mat.plus ? el("b", {}, "+" + mat.plus) : null].filter(Boolean));
+}
+
 // ============================================================== JOGAR ====
 
 const play = {
   board: null, startFen: START_FEN, moves: [], sans: [], userColor: "w",
-  over: false, busy: false, lastFeedback: null,
+  started: false, over: false, busy: false, result: null, aiRating: 1200,
 };
+
+function strengthText(v) { return v >= 3200 ? "Máxima" : String(v); }
 
 function playInit() {
   play.board = new ChessBoard($("play-board"), { onMove: playUserMove });
   play.board.set({ fen: START_FEN, interactive: false });
-  $("play-strength").value = rating();
+  const s = store.get("playSettings", null);
+  $("play-strength").value = s ? s.strength : rating();
+  if (s) { setRadio("play-color", s.color); $("play-feedback").checked = s.feedback; }
+  $("play-strength-label").textContent = strengthText(+$("play-strength").value);
+  $("play-strength").oninput = () => { $("play-strength-label").textContent = strengthText(+$("play-strength").value); };
   $("play-new").onclick = playNew;
   $("play-undo").onclick = playUndo;
-  $("play-flip").onclick = () => play.board.set({ flipped: !play.board.flipped, legal: play.board.legal });
+  $("play-flip").onclick = () => { play.board.set({ flipped: !play.board.flipped, legal: play.board.legal }); playBars(); };
   $("play-resign").onclick = () => {
-    if (!play.moves.length || play.over) return;
+    if (!play.started || play.over || play.busy) return;
+    if (!confirm("Abandonar a partida?")) return;
     playFinish(play.userColor === "w" ? "0-1" : "1-0", "Você abandonou.");
   };
-  $("play-analyze").onclick = () => {
-    $("pgn").value = pgnFrom(play.sans, play.startFen, play.result || "*");
-    $("side").value = play.userColor === "w" ? "white" : "black";
-    switchTab("analysis");
-    analyze();
-  };
+  playBars();
+}
+
+function playBars() {
+  const fen = play.board.fen;
+  const bottomColor = play.board.flipped ? "b" : "w";
+  const name = (c) => (!play.started ? (c === "w" ? "Brancas" : "Pretas")
+    : c === play.userColor ? "Você" : `IA · ${strengthText(play.aiRating)}`);
+  const turn = play.started && !play.over ? play.board.turn() : null;
+  renderBar($("play-bottom"), { name: name(bottomColor), color: bottomColor, fen, turn: turn === bottomColor });
+  const top = bottomColor === "w" ? "b" : "w";
+  renderBar($("play-top"), { name: name(top), color: top, fen, turn: turn === top });
+}
+
+function playPill(text, kind = "") {
+  const p = $("play-status");
+  p.hidden = !text;
+  p.className = "status-pill " + kind;
+  p.textContent = text;
 }
 
 async function playNew() {
-  const choice = $("play-color").value;
+  const choice = radio("play-color");
+  play.aiRating = parseInt($("play-strength").value, 10) || 1200;
+  store.set("playSettings", { color: choice, strength: play.aiRating, feedback: $("play-feedback").checked });
   play.userColor = choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice[0];
   play.startFen = $("play-fen").value.trim() || START_FEN;
-  play.moves = []; play.sans = []; play.over = false; play.result = null;
-  $("play-feedback-box").hidden = true; $("coach-play").hidden = true; $("play-analyze").hidden = true;
+  play.moves = []; play.sans = []; play.over = false; play.result = null; play.started = true;
+  $("play-feedback-box").hidden = true; $("coach-play").hidden = true; $("play-banner").hidden = true;
   try {
     const st = await api("/api/play/state", { start_fen: play.startFen, moves: [] });
-    play.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: null, flipped: play.userColor === "b", interactive: false });
+    $("play-setup").open = false;
+    play.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: null, flipped: play.userColor === "b", interactive: false, check: false });
     renderPlayMoves();
+    playBars();
     if (st.turn[0] !== play.userColor) await playRequest(null);
     else playReady(st);
+    if (window.matchMedia("(max-width: 980px)").matches) $("play-board").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (e) {
-    setStatus($("play-status"), "Erro: " + e.message, "error");
+    play.started = false;
+    toast(e.message);
   }
 }
 
 function playReady(st) {
-  play.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: play.board.lastMove, interactive: !st.is_over, flipped: play.board.flipped });
+  play.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: play.board.lastMove, interactive: !st.is_over,
+    flipped: play.board.flipped, check: st.is_check });
+  playBars();
   if (st.is_over) {
-    const msg = { checkmate: "Xeque-mate.", stalemate: "Afogamento: empate.", insufficient_material: "Material insuficiente: empate.",
-      threefold_repetition: "Repetição: empate.", fivefold_repetition: "Repetição: empate.", fifty_moves: "Regra dos 50 lances: empate.",
-      seventyfive_moves: "Regra dos 75 lances: empate." }[st.reason] || "Fim de jogo.";
+    const msg = { checkmate: "Xeque-mate.", stalemate: "Afogamento.", insufficient_material: "Material insuficiente.",
+      threefold_repetition: "Repetição tripla.", fivefold_repetition: "Repetição.", fifty_moves: "Regra dos 50 lances.",
+      seventyfive_moves: "Regra dos 75 lances." }[st.reason] || "Fim de jogo.";
     playFinish(st.result, msg);
   } else {
-    setStatus($("play-status"), st.is_check ? "Sua vez — você está em xeque!" : "Sua vez.");
+    playPill(st.is_check ? "Xeque! Sua vez." : "Sua vez.", st.is_check ? "check" : "");
   }
 }
 
 function playFinish(result, msg) {
   play.over = true; play.result = result;
-  play.board.set({ interactive: false, legal: [], lastMove: play.board.lastMove, flipped: play.board.flipped });
+  play.board.set({ interactive: false, legal: [], lastMove: play.board.lastMove, flipped: play.board.flipped, check: play.board.check });
+  playBars();
+  playPill("");
   const won = (result === "1-0" && play.userColor === "w") || (result === "0-1" && play.userColor === "b");
-  const text = result === "1/2-1/2" ? "½–½" : won ? "Você venceu!" : "Você perdeu.";
-  setStatus($("play-status"), `${msg} ${text} (${result})`, won ? "ok" : "");
-  $("play-analyze").hidden = false;
+  const draw = result === "1/2-1/2";
+  const kind = draw ? "draw" : won ? "win" : "loss";
+  const b = $("play-banner");
+  b.className = "card banner " + kind;
+  b.replaceChildren(
+    el("h2", {}, draw ? "Empate" : won ? "Você venceu! 🎉" : "Você perdeu"),
+    el("p", { class: "muted" }, `${msg} (${result}) · ${Math.ceil(play.sans.length / 2)} lances contra IA ${strengthText(play.aiRating)}`),
+    el("div", { class: "actions" },
+      play.sans.length ? el("button", { class: "primary", onclick: playAnalyze }, "⌕ Analisar partida") : null,
+      el("button", { onclick: playNew }, "↻ Revanche"),
+      el("button", { onclick: () => { $("play-setup").open = true; $("play-setup").scrollIntoView({ behavior: "smooth" }); } }, "⚙ Mudar ajustes")),
+  );
+  b.hidden = false;
+  Sound.end();
+  activity.add({ type: "game", result: kind, text: `Partida vs IA ${strengthText(play.aiRating)}: ${draw ? "empate" : won ? "vitória" : "derrota"}` });
+}
+
+function playAnalyze() {
+  $("pgn").value = pgnFrom(play.sans, play.startFen, play.result || "*");
+  setRadio("side", play.userColor === "w" ? "white" : "black");
+  switchTab("analysis");
+  analyze();
+}
+
+function moveSound(san, capture) {
+  if (/[+#]/.test(san || "")) Sound.check();
+  else if (capture || (san || "").includes("x")) Sound.capture();
+  else Sound.move();
 }
 
 async function playUserMove(uci) {
   if (play.busy || play.over) return;
-  await playRequest(uci);
+  const prevFen = play.board.fen;
+  const { capture } = play.board.applyMoveVisual(uci);
+  capture ? Sound.capture() : Sound.move();
+  playBars();
+  await playRequest(uci, prevFen);
 }
 
-async function playRequest(uci) {
+async function playRequest(uci, prevFen = null) {
   play.busy = true;
-  play.board.set({ interactive: false, legal: play.board.legal, lastMove: uci || play.board.lastMove, flipped: play.board.flipped });
-  setStatus($("play-status"), uci ? "IA pensando..." : "IA jogando...");
+  const t0 = Date.now();
+  if (!uci) play.board.set({ interactive: false, legal: play.board.legal, lastMove: play.board.lastMove, flipped: play.board.flipped });
+  playPill("IA pensando...", "thinking");
   try {
     const r = await api("/api/play/move", {
-      start_fen: play.startFen, moves: play.moves, move: uci, rating: parseInt($("play-strength").value, 10) || 1200,
+      start_fen: play.startFen, moves: play.moves, move: uci, rating: play.aiRating,
       feedback: $("play-feedback").checked,
     });
     if (r.user_move) {
       play.moves.push(r.user_move.uci); play.sans.push(r.user_move.san);
       if (r.user_move.classification) showPlayFeedback(r.user_move);
     }
-    if (r.engine_move) { play.moves.push(r.engine_move.uci); play.sans.push(r.engine_move.san); }
-    play.board.lastMove = r.engine_move ? r.engine_move.uci : uci;
+    if (r.engine_move) {
+      await sleep(Math.max(0, 350 - (Date.now() - t0)));
+      play.moves.push(r.engine_move.uci); play.sans.push(r.engine_move.san);
+      play.board.lastMove = r.engine_move.uci;
+      moveSound(r.engine_move.san);
+    }
     renderPlayMoves();
     playReady(r.state);
   } catch (e) {
-    setStatus($("play-status"), "Erro: " + e.message, "error");
-    play.board.set({ interactive: true, legal: play.board.legal, flipped: play.board.flipped });
+    toast(e.message);
+    if (prevFen) play.board.set({ fen: prevFen, lastMove: play.moves[play.moves.length - 1] || null, flipped: play.board.flipped });
+    const st = await api("/api/play/state", { start_fen: play.startFen, moves: play.moves }).catch(() => null);
+    if (st) playReady(st); else playPill("Erro: " + e.message, "error");
   } finally {
     play.busy = false;
   }
@@ -189,14 +325,13 @@ function showPlayFeedback(m) {
   const box = $("play-feedback-box");
   box.hidden = false;
   $("coach-play").hidden = true;
-  const parts = [el("h3", {}, `Seu lance ${m.san} `, badge(c.label), " ", c.symbol),
-    el("p", { class: "muted" }, `Win%: ${c.win_pct_best}% → ${c.win_pct_played}%`)];
+  const parts = [el("div", { class: "feedback-head" }, el("b", {}, m.san), badge(c.label), el("span", {}, c.symbol),
+    el("span", { class: "muted small" }, `Win% ${c.win_pct_best}% → ${c.win_pct_played}%`))];
   if (!GOOD_LABELS.has(c.label) && m.best_engine_move)
-    parts.push(el("p", {}, "Melhor era: ", el("b", {}, m.best_engine_move)));
+    parts.push(el("p", {}, "Melhor era ", el("b", {}, m.best_engine_move), "."));
   if (["Inaccuracy", "Mistake", "Miss", "Blunder"].includes(c.label))
-    parts.push(el("button", { onclick: () => askCoach($("coach-play"), { ...m, classification: c }) }, "🎓 Por quê? (Coach AI)"));
+    parts.push(el("button", { onclick: () => askCoach($("coach-play"), { ...m, classification: c }) }, "🎓 Por quê?"));
   box.replaceChildren(...parts);
-  play.lastFeedback = m;
 }
 
 function playUndo() {
@@ -208,12 +343,12 @@ function playUndo() {
   while (n >= 0 && sideAt(n) !== play.userColor) n--;
   if (n < 0) return;
   play.moves = play.moves.slice(0, n); play.sans = play.sans.slice(0, n);
-  play.over = false; $("play-analyze").hidden = true;
+  play.over = false; $("play-banner").hidden = true; $("play-feedback-box").hidden = true; $("coach-play").hidden = true;
   api("/api/play/state", { start_fen: play.startFen, moves: play.moves }).then((st) => {
     play.board.lastMove = play.moves[play.moves.length - 1] || null;
     renderPlayMoves();
     playReady(st);
-  });
+  }).catch((e) => toast(e.message));
 }
 
 function renderPlayMoves() {
@@ -224,39 +359,49 @@ function renderPlayMoves() {
   play.sans.forEach((san, i) => {
     if (white) out.push(el("span", { class: "num" }, num + "."));
     else if (i === 0) out.push(el("span", { class: "num" }, num + "..."));
-    out.push(el("span", { class: "mvs" }, san));
+    out.push(el("span", { class: "mvs" + (i === play.sans.length - 1 ? " last" : "") }, san));
     if (!white) num++;
     white = !white;
   });
-  $("play-moves").replaceChildren(...(out.length ? out : [el("span", { class: "muted" }, "Nenhum lance ainda.")]));
+  const box = $("play-moves");
+  box.replaceChildren(...(out.length ? out : [el("span", { class: "muted" }, "Nenhum lance ainda.")]));
+  box.scrollTop = box.scrollHeight;
 }
 
 // ========================================================= EXERCÍCIOS ====
 
 const ex = {
   board: null, data: null, sub: "tactics", current: null, step: 0, fen: null,
-  failed: false, done: false, drillMoves: [],
+  failed: false, done: false, drillMoves: [], busy: false,
 };
 
-async function exInit() {
+function exInit() {
   ex.board = new ChessBoard($("ex-board"), { onMove: exUserMove });
+  ex.board.set({ fen: EMPTY_FEN });
   const sel = $("ex-track");
   for (let t = 1; t <= 6; t++) sel.append(el("option", { value: t }, `Trilha ${t}`));
-  sel.onchange = () => { renderExList(); exNext(); };
+  sel.onchange = () => { renderExList(); renderExStats(); exNext(); };
   document.querySelectorAll(".subtab").forEach((b) => b.onclick = () => {
     document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x === b));
     ex.sub = b.dataset.sub;
     $("ex-track-wrap").hidden = ex.sub === "mistakes";
-    renderExList(); exNext();
+    ex.current = null;
+    renderExList(); renderExStats(); exNext();
   });
   $("ex-next").onclick = exNext;
   $("ex-retry").onclick = () => ex.current && exStart(ex.current);
   $("ex-solution").onclick = exShowSolution;
+  if (window.matchMedia("(max-width: 980px)").matches) $("ex-list").closest("details").open = false;
+}
+
+async function loadExercises() {
+  if (!ex.data) ex.data = await api("/api/exercises");
+  return ex.data;
 }
 
 async function exLoad() {
-  if (!ex.data) ex.data = await api("/api/exercises");
-  $("ex-track").value = currentTrackId();
+  try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  if (!ex.current) $("ex-track").value = currentTrackId();
   renderExList();
   renderExStats();
   if (!ex.current) exNext();
@@ -292,21 +437,25 @@ function renderExList() {
     const label = it.kind === "puzzle" ? `${it.id} · ${it.themes.join(", ")}`
       : it.kind === "drill" ? `${it.id} · T${it.track} · ${it.title}` : `${it.san_played} (lance ${it.move_number}) · ${LABELS_PT[it.label]}`;
     return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
-      el("span", { class: r ? (r.first ? "ok" : "warn") : "muted" }, icon), " ", label);
+      el("span", { class: r ? (r.first ? "ok" : "warn") : "muted" }, icon), el("span", {}, label));
   }));
+  const cur = list.querySelector(".cur");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
 }
 
 function renderExStats() {
+  const items = exItems();
   const results = store.get("results", {});
-  const parts = [];
-  for (let t = 1; t <= 6; t++) {
-    const ids = new Set(ex.data.puzzles.filter((p) => p.track === t).map((p) => p.id));
-    const tried = Object.entries(results).filter(([id]) => ids.has(id));
-    if (!tried.length) continue;
-    const acc = Math.round(100 * tried.filter(([, r]) => r.first).length / tried.length);
-    parts.push(`T${t}: ${acc}% (${tried.length})`);
-  }
-  $("ex-stats").textContent = parts.length ? "Acerto de primeira — " + parts.join(" · ") : "";
+  const solved = items.filter((i) => results[i.id]).length;
+  const first = items.filter((i) => results[i.id] && results[i.id].first).length;
+  $("ex-progress").style.width = items.length ? (100 * solved / items.length) + "%" : "0";
+  const what = ex.sub === "tactics" ? `Trilha ${$("ex-track").value}` : ex.sub === "drills" ? "finais" : "seus erros";
+  $("ex-stats").textContent = items.length
+    ? `${solved}/${items.length} resolvidos (${what})` + (solved ? ` · ${Math.round(100 * first / solved)}% de primeira` : "")
+    : "";
+  const streak = store.get("streak", 0);
+  $("ex-streak").hidden = streak < 2;
+  $("ex-streak").textContent = `🔥 ${streak} seguidos`;
 }
 
 function tacticsAccuracy(track) {
@@ -316,120 +465,173 @@ function tacticsAccuracy(track) {
   return tried.length ? Math.round(100 * tried.filter(([, r]) => r.first).length / tried.length) : null;
 }
 
-function exSave(id, first) {
+function exSave(item, first) {
   const results = store.get("results", {});
-  if (!results[id]) results[id] = { first };
+  if (!results[item.id]) results[item.id] = { first };
   store.set("results", results);
+  if (item.kind === "puzzle") store.set("streak", first ? store.get("streak", 0) + 1 : 0);
+  const name = item.kind === "puzzle" ? `Tática ${item.id}` : item.kind === "drill" ? `Final: ${item.title}` : `Erro corrigido (lance ${item.move_number})`;
+  activity.add({ type: item.kind, ok: first, text: `${name} ${first ? "✔ de primeira" : "✔ resolvido"}` });
   renderExStats();
   renderExList();
 }
 
 function exNext() {
   const items = exItems();
-  if (!items.length) { ex.current = null; ex.board.set({ fen: "8/8/8/8/8/8/8/8 w - - 0 1" }); $("ex-title").textContent = ""; $("ex-prompt").textContent = ""; return; }
+  if (!items.length) {
+    ex.current = null;
+    ex.board.set({ fen: EMPTY_FEN });
+    $("ex-title").textContent = ex.sub === "mistakes" ? "Meus erros" : "";
+    $("ex-prompt").textContent = "";
+    setStatus($("ex-result"), "");
+    return;
+  }
   const idx = ex.current ? items.findIndex((i) => i.id === ex.current.id) : -1;
   const rest = [...items.slice(idx + 1), ...items.slice(0, idx + 1)];
   exStart(rest.find((i) => !exResult(i.id)) || rest[0]);
 }
 
+function exFlash(ok) {
+  const b = $("ex-board");
+  b.classList.remove("flash-ok", "flash-bad");
+  void b.offsetWidth;
+  b.classList.add(ok ? "flash-ok" : "flash-bad");
+}
+
 async function exStart(item) {
-  ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = [];
+  ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
   ex.fen = item.fen || item.fen_before;
   setStatus($("ex-result"), "");
+  $("ex-next").classList.remove("primary");
   renderExList();
-  const st = await api("/api/play/state", { start_fen: ex.fen, moves: [] });
+  let st;
+  try { st = await api("/api/play/state", { start_fen: ex.fen, moves: [] }); } catch (e) { toast(e.message); return; }
   const userWhite = st.turn === "white";
-  ex.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: item.last_move || null, flipped: !userWhite, interactive: true });
+  ex.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: item.last_move || null, flipped: !userWhite, interactive: true, check: st.is_check });
   const side = userWhite ? "Brancas" : "Pretas";
   if (item.kind === "puzzle") {
     $("ex-title").textContent = item.themes.join(" · ");
-    $("ex-prompt").textContent = item.mate_in ? `${side} jogam e dão mate em ${item.mate_in}.`
-      : `${side} jogam e ganham material (${item.user_moves} lance${item.user_moves > 1 ? "s" : ""}).`;
+    $("ex-prompt").replaceChildren(el("b", {}, item.mate_in ? `${side} jogam e dão mate em ${item.mate_in}.`
+      : `${side} jogam e ganham material.`),
+      el("span", { class: "muted" }, ` ${item.user_moves} lance${item.user_moves > 1 ? "s" : ""} seu${item.user_moves > 1 ? "s" : ""}.`));
   } else if (item.kind === "drill") {
     $("ex-title").textContent = item.title;
-    $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. ${item.goal_text}`), el("br"), el("span", { class: "muted" }, "💡 " + item.hint));
+    $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. ${item.goal_text}`));
   } else {
-    $("ex-title").textContent = `Da sua partida: lance ${item.move_number}`;
-    $("ex-prompt").textContent = `${side} jogam. Na partida você jogou ${item.san_played} (${LABELS_PT[item.label]}). Encontre um lance melhor.`;
+    $("ex-title").textContent = `Da sua partida · lance ${item.move_number}`;
+    $("ex-prompt").replaceChildren(el("b", {}, `${side} jogam. Encontre um lance melhor.`),
+      el("span", { class: "muted" }, ` Na partida você jogou ${item.san_played} (${LABELS_PT[item.label]}).`));
   }
 }
 
 async function exUserMove(uci) {
   const item = ex.current;
-  if (!item || ex.done) return;
-  ex.board.set({ interactive: false, legal: ex.board.legal, lastMove: uci, flipped: ex.board.flipped });
+  if (!item || ex.done || ex.busy) return;
+  ex.busy = true;
+  const prev = { fen: ex.board.fen, legal: ex.board.legal, lastMove: ex.board.lastMove, check: ex.board.check };
+  const { capture } = ex.board.applyMoveVisual(uci);
+  capture ? Sound.capture() : Sound.move();
   try {
-    if (item.kind === "puzzle") await exPuzzleMove(item, uci);
+    if (item.kind === "puzzle") await exPuzzleMove(item, uci, prev);
     else if (item.kind === "drill") await exDrillMove(item, uci);
-    else await exMistakeMove(item, uci);
+    else await exMistakeMove(item, uci, prev);
   } catch (e) {
-    setStatus($("ex-result"), "Erro: " + e.message, "error");
-    ex.board.set({ interactive: true, legal: ex.board.legal, flipped: ex.board.flipped });
+    toast(e.message);
+    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
+  } finally {
+    ex.busy = false;
   }
 }
 
-async function exPuzzleMove(item, uci) {
+async function exPuzzleMove(item, uci, prev) {
   const r = await api(`/api/exercises/puzzle/${item.id}/check`, { step: ex.step, move: uci });
   if (!r.correct) {
     ex.failed = true;
-    setStatus($("ex-result"), "✘ Não é esse. Tente de novo (ou veja a solução).", "error");
-    ex.board.set({ fen: r.fen, legal: r.legal_moves, interactive: true, flipped: ex.board.flipped, lastMove: item.last_move });
+    Sound.bad(); exFlash(false);
+    setStatus($("ex-result"), "✘ Não é esse. Tente de novo (ou peça uma dica).", "error");
+    store.set("streak", 0); renderExStats();
+    await sleep(450);
+    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
     return;
   }
   ex.step = r.next_step;
+  if (r.reply) {
+    setStatus($("ex-result"), "✔ Boa! Aguarde a resposta...", "ok");
+    await sleep(450);
+    moveSound(null, false);
+  }
   if (r.done) {
     ex.done = true;
-    ex.board.set({ fen: r.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: r.reply || uci });
+    ex.board.set({ fen: r.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: r.reply || uci, check: r.is_check });
     setStatus($("ex-result"), ex.failed ? "✔ Resolvido (com erro antes)." : "✔ Correto! Resolvido de primeira.", "ok");
-    exSave(item.id, !ex.failed);
+    Sound.good(); exFlash(true);
+    exSave(item, !ex.failed);
+    $("ex-next").classList.add("primary");
   } else {
     setStatus($("ex-result"), "✔ Boa! Continue...", "ok");
-    ex.board.set({ fen: r.fen, legal: r.legal_moves, interactive: true, flipped: ex.board.flipped, lastMove: r.reply });
+    ex.board.set({ fen: r.fen, legal: r.legal_moves, interactive: true, flipped: ex.board.flipped, lastMove: r.reply, check: r.is_check });
   }
 }
 
 async function exDrillMove(item, uci) {
   setStatus($("ex-result"), "Engine respondendo...");
+  const t0 = Date.now();
   const r = await api(`/api/exercises/drill/${item.id}/move`, { moves: ex.drillMoves, move: uci });
   ex.drillMoves.push(r.user_move.uci);
-  if (r.engine_move) ex.drillMoves.push(r.engine_move.uci);
+  if (r.engine_move) {
+    ex.drillMoves.push(r.engine_move.uci);
+    await sleep(Math.max(0, 350 - (Date.now() - t0)));
+    moveSound(r.engine_move.san);
+  }
   const s = r.status;
   const live = s.state === "playing";
-  ex.board.set({ fen: r.state.fen, legal: r.state.legal_moves, interactive: live, flipped: ex.board.flipped, lastMove: r.engine_move ? r.engine_move.uci : uci });
+  ex.board.set({ fen: r.state.fen, legal: r.state.legal_moves, interactive: live, flipped: ex.board.flipped,
+    lastMove: r.engine_move ? r.engine_move.uci : uci, check: r.state.is_check });
   if (live) setStatus($("ex-result"), `Lance ${s.user_moves} de ${item.max_moves}.`);
   else {
     ex.done = true;
-    setStatus($("ex-result"), (s.state === "success" ? "✔ " : "✘ ") + s.message, s.state === "success" ? "ok" : "error");
-    if (s.state === "success") exSave(item.id, true);
+    const ok = s.state === "success";
+    setStatus($("ex-result"), (ok ? "✔ " : "✘ ") + s.message, ok ? "ok" : "error");
+    ok ? Sound.good() : Sound.bad();
+    exFlash(ok);
+    if (ok) exSave(item, true);
+    $("ex-next").classList.add("primary");
   }
 }
 
-async function exMistakeMove(item, uci) {
+async function exMistakeMove(item, uci, prev) {
+  setStatus($("ex-result"), "Avaliando com o Stockfish...");
   const r = await api("/api/analyze-move", { fen: item.fen_before, move: uci, depth: 14 });
   const label = r.classification.label;
   if (GOOD_LABELS.has(label) || label === "Good") {
     ex.done = true;
-    ex.board.set({ fen: r.fen_after, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: uci });
     setStatus($("ex-result"), `✔ ${r.move}: ${LABELS_PT[label]}! A engine sugeria ${r.best_engine_move}.`, "ok");
-    exSave(item.id, !ex.failed);
+    Sound.good(); exFlash(true);
+    exSave(item, !ex.failed);
+    $("ex-next").classList.add("primary");
   } else {
     ex.failed = true;
+    Sound.bad(); exFlash(false);
     setStatus($("ex-result"), `✘ ${r.move}: ${LABELS_PT[label]}. Tente de novo.`, "error");
-    ex.board.set({ interactive: true, legal: ex.board.legal, flipped: ex.board.flipped, lastMove: null });
+    await sleep(450);
+    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
   }
 }
 
 async function exShowSolution() {
   const item = ex.current;
-  if (!item || ex.done) return;
+  if (!item || ex.done || ex.busy) return;
   ex.failed = true;
   if (item.kind === "puzzle") {
-    const r = await api(`/api/exercises/puzzle/${item.id}/hint`, { step: ex.step, move: "" });
-    ex.board.set({ fen: ex.board.fen, legal: ex.board.legal, interactive: true, flipped: ex.board.flipped,
-      marks: { [r.move.slice(0, 2)]: "hint", [r.move.slice(2, 4)]: "hint" } });
-    setStatus($("ex-result"), "Solução: mova a peça destacada para a casa destacada.");
+    store.set("streak", 0); renderExStats();
+    try {
+      const r = await api(`/api/exercises/puzzle/${item.id}/hint`, { step: ex.step, move: "" });
+      ex.board.set({ fen: ex.board.fen, legal: ex.board.legal, interactive: true, flipped: ex.board.flipped, check: ex.board.check,
+        lastMove: ex.board.lastMove, marks: { [r.move.slice(0, 2)]: "hint", [r.move.slice(2, 4)]: "hint" } });
+      setStatus($("ex-result"), "💡 Mova a peça destacada para a casa destacada.");
+    } catch (e) { toast(e.message); }
   } else if (item.kind === "mistake") {
-    setStatus($("ex-result"), `A engine sugeria ${item.best_engine_move}.`);
+    setStatus($("ex-result"), `💡 A engine sugeria ${item.best_engine_move}.`);
   } else {
     setStatus($("ex-result"), "💡 " + item.hint);
   }
@@ -439,7 +641,7 @@ function saveMistakes(game, userColor) {
   const saved = store.get("mistakes", []);
   const keys = new Set(saved.map((m) => m.fen_before + m.san_played));
   for (const m of game.moves) {
-    if (m.color !== userColor || !["Mistake", "Miss", "Blunder"].includes(m.classification.label)) continue;
+    if (m.color !== userColor || !BAD_LABELS.has(m.classification.label)) continue;
     if (keys.has(m.fen_before + m.san)) continue;
     saved.push({ fen_before: m.fen_before, san_played: m.san, best_engine_move: m.best_engine_move,
       move_number: m.move_number, label: m.classification.label });
@@ -450,10 +652,11 @@ function saveMistakes(game, userColor) {
 // ============================================================ ANÁLISE ====
 
 const state = { game: null, ply: 0, curriculum: null, board: null };
+const winOf = (cp) => 1 / (1 + Math.pow(10, -cp / 400));
 
 function renderEval(cpWhite) {
-  const win = 1 / (1 + Math.pow(10, -cpWhite / 400));
-  const flip = $("side").value === "black";
+  const win = winOf(cpWhite);
+  const flip = radio("side") === "black";
   $("evalfill").style.height = ((flip ? 1 - win : win) * 100) + "%";
   $("evalfill").style.top = flip ? "0" : "";
   $("evalfill").style.bottom = flip ? "" : "0";
@@ -461,32 +664,65 @@ function renderEval(cpWhite) {
   $("evaltext").textContent = abs >= 9000 ? "M" + (10000 - abs) : (cpWhite / 100).toFixed(1);
 }
 
+function renderChart() {
+  const svg = $("evalchart");
+  const moves = state.game.moves;
+  const W = 600, H = 120, n = moves.length;
+  const x = (i) => (n ? (i / n) * W : 0);
+  const pts = [[0, H / 2], ...moves.map((m, i) => [x(i + 1), (1 - winOf(m.eval_white_after)) * H])];
+  const line = pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" L");
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  svg.replaceChildren(
+    mk("rect", { x: 0, y: 0, width: W, height: H, fill: "#2a2a2a" }),
+    mk("path", { d: `M0,${H} L${line} L${W},${H} Z`, fill: "#e9e9e9" }),
+    mk("line", { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: "#888", "stroke-dasharray": "4 4", "stroke-width": 1 }),
+  );
+  const me = radio("side");
+  moves.forEach((m, i) => {
+    if (m.color !== me || !BAD_LABELS.has(m.classification.label)) return;
+    svg.append(mk("circle", { cx: x(i + 1), cy: (1 - winOf(m.eval_white_after)) * H, r: 4.5, fill: COLORS[m.classification.label].replace(/var\((.*)\)/, (_, v) => getComputedStyle(document.body).getPropertyValue(v)), stroke: "#000", "stroke-width": 1 }));
+  });
+  svg.append(mk("line", { id: "chart-cursor", x1: 0, x2: 0, y1: 0, y2: H, stroke: "var(--accent)", "stroke-width": 2 }));
+  updateChartCursor();
+}
+
+function updateChartCursor() {
+  const c = document.getElementById("chart-cursor");
+  if (!c || !state.game) return;
+  const xx = state.game.moves.length ? (state.ply / state.game.moves.length) * 600 : 0;
+  c.setAttribute("x1", xx); c.setAttribute("x2", xx);
+}
+
 function showPly(ply) {
   const moves = state.game.moves;
   state.ply = Math.max(0, Math.min(ply, moves.length));
   document.querySelectorAll(".mv").forEach((n) => n.classList.toggle("cur", +n.dataset.ply === state.ply));
+  const cur = document.querySelector(".mv.cur");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+  updateChartCursor();
   $("coachbox").hidden = true;
-  const flipped = $("side").value === "black";
+  const flipped = radio("side") === "black";
 
   if (state.ply === 0) {
-    state.board.set({ fen: moves.length ? moves[0].fen_before : START_FEN, lastMove: null, flipped });
+    state.board.set({ fen: moves.length ? moves[0].fen_before : START_FEN, lastMove: null, flipped, check: false });
     renderEval(0);
-    $("moveinfo").replaceChildren(el("p", { class: "muted" }, "Posição inicial. Use ◀ ▶ ou as setas do teclado."));
+    $("moveinfo").replaceChildren(el("p", { class: "muted" }, "Posição inicial. Use ◀ ▶, as setas do teclado ou clique no gráfico."));
     return;
   }
   const m = moves[state.ply - 1];
-  state.board.set({ fen: m.fen_after, lastMove: m.uci, flipped });
+  state.board.set({ fen: m.fen_after, lastMove: m.uci, flipped, check: /[+#]/.test(m.san) });
   renderEval(m.eval_white_after);
   const c = m.classification;
   const info = [
-    el("h3", {}, `${m.move_number}${m.color === "white" ? "." : "..."} ${m.san} `, badge(c.label), " ", c.symbol),
-    el("p", {}, `Win%: ${c.win_pct_best}% → ${c.win_pct_played}%  ·  ΔXP: ${(c.delta_xp * 100).toFixed(1)}%  ·  CPL: ${m.cp_loss}`),
+    el("div", { class: "feedback-head" }, el("h3", { style: "margin:0" }, `${m.move_number}${m.color === "white" ? "." : "..."} ${m.san}`), badge(c.label), el("span", {}, c.symbol)),
+    el("p", { class: "muted small" }, `Win% ${c.win_pct_best}% → ${c.win_pct_played}%  ·  ΔXP ${(c.delta_xp * 100).toFixed(1)}%  ·  CPL ${m.cp_loss}`),
   ];
   if (m.opening) info.push(el("p", { class: "muted" }, "📖 " + m.opening));
   if (m.best_engine_move && m.best_engine_move !== m.san && c.label !== "Book")
     info.push(el("p", {}, "Melhor lance: ", el("b", {}, m.best_engine_move), el("span", { class: "muted" }, "  " + m.pv_line.join(" "))));
   if (state.game.turning_point_ply === m.ply) info.push(el("p", { class: "fail" }, "⚠ Ponto de virada da partida."));
-  info.push(el("button", { onclick: () => askCoach($("coachbox"), m) }, "🎓 Explicar com o Coach AI"));
+  if (c.label !== "Book") info.push(el("button", { onclick: () => askCoach($("coachbox"), m) }, "🎓 Explicar com o Coach"));
   $("moveinfo").replaceChildren(...info);
 }
 
@@ -504,48 +740,56 @@ function renderMoves() {
 
 async function renderSummary() {
   const s = state.game.summary;
-  const me = $("side").value;
+  const me = radio("side");
   const order = ["Brilliant", "Great", "Best", "Excellent", "Good", "Book", "Inaccuracy", "Mistake", "Miss", "Blunder"];
   const table = el("table", {},
-    el("tr", {}, el("th", {}, ""), el("th", {}, "Brancas"), el("th", {}, "Pretas")),
+    el("tr", {}, el("th", {}, ""), el("th", {}, "Brancas" + (me === "white" ? " (você)" : "")), el("th", {}, "Pretas" + (me === "black" ? " (você)" : ""))),
     el("tr", {}, el("td", {}, "CPL médio"), el("td", {}, String(s.white.acpl)), el("td", {}, String(s.black.acpl))),
-    ...order.map((k) => el("tr", {}, el("td", {}, badge(k)),
+    ...order.filter((k) => (s.white.counts[k] || 0) + (s.black.counts[k] || 0) > 0).map((k) => el("tr", {}, el("td", {}, badge(k)),
       el("td", {}, String(s.white.counts[k] || 0)), el("td", {}, String(s.black.counts[k] || 0)))),
   );
   const out = [el("h3", {}, "Resumo"), table];
 
   try {
     const track = await api(`/api/curriculum/rating/${rating()}`);
-    if (!ex.data) ex.data = await api("/api/exercises");
+    await loadExercises();
     const mine = s[me];
     const prog = await api("/api/progress", {
       track_id: track.id, acpl: mine.acpl, blunders_per_game: mine.blunders, tactics_accuracy: tacticsAccuracy(track.id),
     });
-    out.push(el("h3", {}, `Trilha ${track.id}: ${track.title}`), el("p", { class: "muted" }, track.approval_text));
+    const names = { acpl: "CPL médio", blunders_per_game: "Capivaradas por partida", tactics_accuracy: "Acerto tático" };
+    out.push(el("h3", { class: "mt" }, `Trilha ${track.id}: ${track.title}`), el("p", { class: "muted" }, track.approval_text));
     for (const [k, c] of Object.entries(prog.checks)) {
       const v = c.value == null ? "—" : c.value;
-      out.push(el("p", { class: c.ok ? "ok" : "fail" }, `${c.ok ? "✔" : "✘"} ${k}: ${v} (meta ${c.target})`));
+      out.push(el("p", { class: c.ok ? "ok" : "fail" }, `${c.ok ? "✔" : "✘"} ${names[k] || k}: ${v} (meta ${c.target})`));
     }
-    out.push(el("p", { class: "muted" }, "Métrica de uma única partida; a aprovação exige consistência em várias partidas. O acerto tático vem da aba Exercícios."));
+    out.push(el("p", { class: "muted small" }, "Métrica de uma única partida; a aprovação exige consistência em várias. O painel Início mostra a média das últimas análises."));
   } catch (e) { /* currículo opcional */ }
   $("summary").replaceChildren(...out);
 }
 
 async function analyze() {
   const pgn = $("pgn").value.trim();
-  if (!pgn) return;
+  if (!pgn) { toast("Cole um PGN primeiro.", "info"); return; }
   const btn = $("analyze");
   btn.disabled = true;
-  setStatus($("status"), "Analisando com o Stockfish... (pode levar alguns segundos por lance)");
+  setStatus($("status"), "Analisando com o Stockfish... (alguns segundos por lance)");
   try {
     state.game = await api("/api/analyze-game", { pgn, depth: parseInt($("depth").value, 10) || 14 });
     $("result").hidden = false;
-    saveMistakes(state.game, $("side").value);
-    const nErr = state.game.moves.filter((m) => m.color === $("side").value && ["Mistake", "Miss", "Blunder"].includes(m.classification.label)).length;
-    setStatus($("status"), `${state.game.moves.length} lances analisados. ${nErr} erro(s) seus foram salvos em Exercícios › Meus erros.`);
+    const me = radio("side");
+    saveMistakes(state.game, me);
+    const mine = state.game.moves.filter((m) => m.color === me);
+    const nErr = mine.filter((m) => BAD_LABELS.has(m.classification.label)).length;
+    const sm = state.game.summary[me];
+    activity.add({ type: "analysis", acpl: sm.acpl, blunders: sm.blunders,
+      text: `Análise: CPL ${sm.acpl}, ${sm.blunders} capivarada(s)` });
+    setStatus($("status"), `${state.game.moves.length} lances analisados. ${nErr} erro(s) seus foram salvos em Exercícios › Meus erros.`, "ok");
     renderMoves();
+    renderChart();
     showPly(state.game.turning_point_ply || 0);
     renderSummary();
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     setStatus($("status"), "Erro: " + e.message, "error");
   } finally {
@@ -555,15 +799,26 @@ async function analyze() {
 
 // ============================================================ TRILHAS ====
 
-async function loadCurriculum() {
+async function getCurriculum() {
   if (!state.curriculum) state.curriculum = await api("/api/curriculum");
+  return state.curriculum;
+}
+
+function currentTrack(tracks) {
+  return tracks.find((t) => rating() >= t.min_rating && rating() < t.max_rating)
+    || (rating() < tracks[0].min_rating ? tracks[0] : tracks[tracks.length - 1]);
+}
+
+async function loadCurriculum() {
+  try { await getCurriculum(); } catch (e) { toast(e.message); return; }
   const { tracks, ccat, daily_routine, analysis_method } = state.curriculum;
-  const current = tracks.find((t) => rating() >= t.min_rating && rating() < t.max_rating)
-    || (rating() < 800 ? tracks[0] : tracks[tracks.length - 1]);
+  const current = currentTrack(tracks);
   const list = (items) => el("ul", {}, items.map((i) => el("li", {}, i)));
 
-  $("tracks").replaceChildren(...tracks.map((t) => el("div", { class: "card track" + (t === current ? " current" : "") },
-    el("h3", {}, `Trilha ${t.id} · ${t.min_rating}–${t.max_rating} Elo — ${t.title}`),
+  $("tracks-list").replaceChildren(...tracks.map((t) => el("div", { class: "card track" + (t === current ? " current" : "") },
+    t === current ? el("span", { class: "here" }, "Você está aqui") : null,
+    el("h3", {}, `Trilha ${t.id} · ${t.min_rating}–${t.max_rating}`),
+    el("p", {}, el("b", {}, t.title)),
     el("h4", {}, "Foco didático"), list(t.focus),
     el("h4", {}, "Finais fundamentais"), list(t.endgames),
     t.openings.length ? el("h4", {}, "Aberturas") : null, t.openings.length ? list(t.openings) : null,
@@ -584,12 +839,97 @@ async function loadCurriculum() {
   );
 }
 
+// ============================================================= INÍCIO ====
+
+const TIPS = [
+  "Antes de cada lance, pergunte: o que o último lance do adversário ameaça?",
+  "Peça que não está defendida é peça que pode cair. Confira todas as suas antes de jogar.",
+  "Procure xeques, capturas e ameaças — nessa ordem — para você e para o adversário.",
+  "Na abertura: centro, desenvolvimento e roque. Não mova a mesma peça duas vezes sem motivo.",
+  "Depois de uma derrota, analise primeiro o ponto de virada: o lance em que a avaliação despencou.",
+  "Calcule a sequência inteira do exercício antes de tocar na peça.",
+  "Em finais de rei e peão, a oposição decide. Treine-a na aba Exercícios › Finais.",
+  "Torres pertencem a colunas abertas e à sétima fileira.",
+  "Quando estiver ganhando, troque peças — não peões.",
+  "Um cavalo na borda vale menos: procure casas centrais e postos avançados.",
+  "Use o tempo do relógio nos momentos críticos, não nos lances óbvios.",
+  "Se encontrou um lance bom, procure um melhor antes de jogar.",
+];
+
+function ago(t) {
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60) return "agora";
+  if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86400) return `há ${Math.round(s / 3600)} h`;
+  const d = Math.round(s / 86400);
+  return d === 1 ? "ontem" : `há ${d} dias`;
+}
+
+async function renderHome() {
+  let cur;
+  try { cur = currentTrack((await getCurriculum()).tracks); } catch (e) { toast(e.message); return; }
+  loadExercises().then(renderHomeMetrics.bind(null, cur)).catch(() => {});
+
+  $("home-track-title").textContent = `Trilha ${cur.id} · ${cur.title}`;
+  $("home-track-sub").textContent = `${cur.min_rating}–${cur.max_rating} Elo · ${cur.focus.slice(0, 2).join(" · ")}`;
+  const pct = Math.max(0, Math.min(1, (rating() - cur.min_rating) / (cur.max_rating - cur.min_rating)));
+  $("home-track-bar").style.width = (pct * 100).toFixed(0) + "%";
+  $("home-track-range").textContent = rating() >= cur.max_rating ? "Você está no topo do currículo."
+    : `Elo ${rating()} · faltam ${cur.max_rating - rating()} pontos para a próxima trilha.`;
+
+  const today = activity.today();
+  const puzzles = today.filter((e) => e.type === "puzzle").length;
+  const games = today.filter((e) => e.type === "game").length;
+  const analyses = today.filter((e) => e.type === "analysis").length;
+  const routine = [
+    { tab: "exercises", title: "Táticas", sub: "10 a 15 puzzles · 10–15 min", n: puzzles, goal: 10 },
+    { tab: "play", title: "Partida", sub: "1 partida com o protocolo CCAT · 20–30 min", n: games, goal: 1 },
+    { tab: "analysis", title: "Análise", sub: "Revise a partida (foco nas derrotas) · 10–15 min", n: analyses, goal: 1 },
+  ];
+  $("home-routine").replaceChildren(...routine.map((r) => el("li", { class: r.n >= r.goal ? "done" : "", onclick: () => switchTab(r.tab) },
+    el("span", { class: "ck" }, r.n >= r.goal ? "✓" : ""),
+    el("span", { class: "t" }, el("b", {}, r.title), el("span", {}, r.sub)),
+    el("span", { class: "n" }, `${Math.min(r.n, r.goal)}/${r.goal}`))));
+
+  const day = Math.floor(Date.now() / 86400000);
+  $("home-tip").textContent = "💡 " + TIPS[day % TIPS.length];
+
+  const recent = activity.all().slice(-6).reverse();
+  $("home-recent").replaceChildren(...(recent.length ? recent.map((e) => el("li", {}, el("span", {}, e.text), el("time", {}, ago(e.t))))
+    : [el("li", { class: "muted" }, "Nada ainda. Comece pela rotina de hoje!")]));
+  renderHomeMetrics(cur);
+}
+
+function renderHomeMetrics(cur) {
+  const an = activity.all().filter((e) => e.type === "analysis").slice(-5);
+  const avg = (k) => (an.length ? Math.round(10 * an.reduce((s, e) => s + e[k], 0) / an.length) / 10 : null);
+  const acpl = avg("acpl");
+  const bl = avg("blunders");
+  const tac = tacticsAccuracy(cur.id);
+  const metric = (label, v, goal, ok) => el("div", { class: "metric" + (v == null ? "" : ok ? " good" : " bad") },
+    el("div", { class: "v" }, v == null ? "—" : String(v)), el("div", { class: "l" }, label),
+    el("div", { class: "g muted" }, goal));
+  $("home-metrics").replaceChildren(
+    metric("CPL médio", acpl, `meta < ${cur.max_acpl}`, acpl != null && acpl < cur.max_acpl),
+    metric("Capivaradas", bl, cur.max_blunders_per_game != null ? `por partida · meta < ${cur.max_blunders_per_game}` : "por partida",
+      bl != null && bl < (cur.max_blunders_per_game ?? 1)),
+    metric("Acerto tático", tac == null ? null : tac + "%", cur.min_tactics_accuracy != null ? `meta > ${cur.min_tactics_accuracy}%` : `trilha ${cur.id}`,
+      tac != null && tac > (cur.min_tactics_accuracy ?? 70)),
+  );
+}
+
 // ============================================================ EVENTOS ====
 
+const TABS = ["home", "play", "exercises", "analysis", "tracks"];
+
 function switchTab(name) {
+  if (!TABS.includes(name)) name = "home";
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === name));
-  if (name === "tracks" || name === "method") loadCurriculum();
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  window.scrollTo({ top: 0 });
+  if (name === "home") renderHome();
+  if (name === "tracks") loadCurriculum();
   if (name === "exercises") exLoad();
 }
 
@@ -599,23 +939,45 @@ document.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click
   const n = state.game.moves.length;
   showPly({ first: 0, prev: state.ply - 1, next: state.ply + 1, last: n }[b.dataset.nav]);
 }));
+$("evalchart").addEventListener("click", (e) => {
+  if (!state.game) return;
+  const r = $("evalchart").getBoundingClientRect();
+  showPly(Math.round(((e.clientX - r.left) / r.width) * state.game.moves.length));
+});
 document.addEventListener("keydown", (e) => {
   if (!state.game || !$("analysis").classList.contains("active")) return;
   if (["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
-  if (e.key === "ArrowLeft") showPly(state.ply - 1);
-  if (e.key === "ArrowRight") showPly(state.ply + 1);
+  if (e.key === "ArrowLeft") { e.preventDefault(); showPly(state.ply - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); showPly(state.ply + 1); }
+  if (e.key === "Home") showPly(0);
+  if (e.key === "End") showPly(state.game.moves.length);
 });
 $("analyze").addEventListener("click", analyze);
-$("side").addEventListener("change", () => state.game && (showPly(state.ply), renderSummary()));
+document.querySelectorAll('input[name="side"]').forEach((r) => r.addEventListener("change", () => {
+  if (state.game) { renderChart(); showPly(state.ply); renderSummary(); }
+}));
 $("rating").addEventListener("change", () => {
-  store.set("rating", rating());
-  $("play-strength").value = rating();
-  if (state.curriculum) loadCurriculum();
+  const v = Math.max(400, Math.min(3000, rating()));
+  $("rating").value = v;
+  store.set("rating", v);
+  if (!store.get("playSettings", null)) { $("play-strength").value = v; $("play-strength-label").textContent = strengthText(v); }
+  if ($("tracks").classList.contains("active")) loadCurriculum();
+  if ($("home").classList.contains("active")) renderHome();
   if (state.game) renderSummary();
-  if (ex.data) { $("ex-track").value = currentTrackId(); renderExList(); }
+  if (ex.data) { $("ex-track").value = currentTrackId(); renderExList(); renderExStats(); }
+});
+function renderSoundBtn() { $("sound-toggle").textContent = Sound.enabled ? "🔊" : "🔇"; }
+$("sound-toggle").addEventListener("click", () => {
+  Sound.enabled = !Sound.enabled;
+  localStorage.setItem("cc2000.sound", String(Sound.enabled));
+  renderSoundBtn();
+  if (Sound.enabled) Sound.move();
 });
 
 $("rating").value = store.get("rating", 1200);
+renderSoundBtn();
 state.board = new ChessBoard($("board"));
 playInit();
 exInit();
+switchTab(location.hash.slice(1) || "home");
+window.addEventListener("hashchange", () => switchTab(location.hash.slice(1)));

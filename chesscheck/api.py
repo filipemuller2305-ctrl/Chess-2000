@@ -307,6 +307,7 @@ def check_puzzle(puzzle_id: str, body: PuzzleCheckIn) -> dict:
     out = result.to_dict()
     board = chess.Board(result.fen)
     out["legal_moves"] = [m.uci() for m in board.legal_moves]
+    out["is_check"] = board.is_check()
     return out
 
 
