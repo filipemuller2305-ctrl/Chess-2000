@@ -13,11 +13,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import curriculum
+from . import curriculum, exercises
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
 from .coach import CoachError, CoachRequest, explain_move
 from .engine import Analyzer, EngineNotFound
+from .play import FULL_STRENGTH, board_from, engine_move, game_state
 from .winprob import centipawns_to_win_pct
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -63,6 +64,25 @@ class CoachIn(BaseModel):
     best_engine_move: str | None = None
     pv_line: list[str] = []
     fen_after: str | None = None
+
+
+class PlayMoveIn(BaseModel):
+    start_fen: str = chess.STARTING_FEN
+    moves: list[str] = Field(default_factory=list, description="Histórico em UCI")
+    move: str | None = Field(None, description="Lance do usuário (UCI); vazio = vez da IA")
+    rating: int = Field(1200, ge=400, le=FULL_STRENGTH)
+    feedback: bool = True
+    feedback_depth: int = Field(12, ge=6, le=20)
+
+
+class PuzzleCheckIn(BaseModel):
+    step: int = 0
+    move: str
+
+
+class DrillMoveIn(BaseModel):
+    moves: list[str] = Field(default_factory=list)
+    move: str
 
 
 class ProgressIn(BaseModel):
@@ -204,6 +224,128 @@ def progress(body: ProgressIn) -> dict:
         return curriculum.evaluate_progress(**body.model_dump()).to_dict()
     except ValueError as e:
         raise HTTPException(404, str(e)) from e
+
+
+# ------------------------------------------------------------------ jogar ---
+
+def _rebuild(start_fen: str, moves: list[str]) -> chess.Board:
+    try:
+        return board_from(start_fen, moves)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+def _engine_reply(board: chess.Board, rating: int) -> dict | None:
+    if board.is_game_over(claim_draw=True):
+        return None
+    try:
+        mv = engine_move(board, rating)
+    except EngineNotFound as e:
+        raise HTTPException(503, str(e)) from e
+    san = board.san(mv)
+    board.push(mv)
+    return {"uci": mv.uci(), "san": san}
+
+
+@app.post("/api/play/state")
+def play_state(body: PlayMoveIn) -> dict:
+    return game_state(_rebuild(body.start_fen, body.moves)).to_dict()
+
+
+@app.post("/api/play/move")
+def play_move(body: PlayMoveIn) -> dict:
+    """Aplica o lance do usuário (com feedback opcional) e responde com a IA."""
+    board = _rebuild(body.start_fen, body.moves)
+    user = None
+    if body.move:
+        mv = _move(board, body.move)
+        user = {"uci": mv.uci(), "san": board.san(mv), "fen_before": board.fen()}
+        if body.feedback:
+            with _analyzer(body.feedback_depth) as az:
+                before = az.evaluate(board)
+                after = board.copy()
+                after.push(mv)
+                ev_after = az.evaluate(after, multipv=1)
+            is_best = before.best_move == mv
+            played_cp = before.eval_cp if is_best else -ev_after.eval_cp
+            second = before.second_best_cp if before.second_best_move != mv else None
+            user["classification"] = classify_move(
+                before.eval_cp,
+                played_cp,
+                is_best_move=is_best,
+                is_sacrifice=is_sacrifice(board, mv),
+                eval_second_best_cp=second,
+            ).to_dict()
+            user["eval_before"] = before.eval_cp
+            user["eval_after"] = played_cp
+            user["best_engine_move"] = board.san(before.best_move) if before.best_move else None
+            user["pv_line"] = [m.uci() for m in before.pv[:8]]
+        board.push(mv)
+    reply = _engine_reply(board, body.rating)
+    return {"user_move": user, "engine_move": reply, "state": game_state(board).to_dict()}
+
+
+# ------------------------------------------------------------- exercícios --
+
+@app.get("/api/exercises")
+def list_exercises() -> dict:
+    return {
+        "puzzles": [exercises.public_puzzle(p) for p in exercises.load_puzzles()],
+        "drills": [d.to_dict() for d in exercises.DRILLS],
+    }
+
+
+@app.post("/api/exercises/puzzle/{puzzle_id}/check")
+def check_puzzle(puzzle_id: str, body: PuzzleCheckIn) -> dict:
+    puzzle = exercises.get_puzzle(puzzle_id)
+    if puzzle is None:
+        raise HTTPException(404, "Exercício não encontrado.")
+    try:
+        result = exercises.check_puzzle_move(puzzle, body.step, body.move)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    out = result.to_dict()
+    board = chess.Board(result.fen)
+    out["legal_moves"] = [m.uci() for m in board.legal_moves]
+    return out
+
+
+@app.post("/api/exercises/puzzle/{puzzle_id}/hint")
+def puzzle_hint(puzzle_id: str, body: PuzzleCheckIn) -> dict:
+    """Lance correto do passo atual (o campo `move` é ignorado)."""
+    puzzle = exercises.get_puzzle(puzzle_id)
+    if puzzle is None:
+        raise HTTPException(404, "Exercício não encontrado.")
+    sol = puzzle["solution"]
+    if body.step < 0 or body.step >= len(sol) or body.step % 2:
+        raise HTTPException(422, "Passo inválido.")
+    return {"move": sol[body.step]}
+
+
+@app.post("/api/exercises/drill/{drill_id}/move")
+def drill_move(drill_id: str, body: DrillMoveIn) -> dict:
+    drill = exercises.get_drill(drill_id)
+    if drill is None:
+        raise HTTPException(404, "Drill não encontrado.")
+    board = _rebuild(drill.fen, body.moves)
+    user_color = chess.Board(drill.fen).turn
+    if board.turn != user_color:
+        raise HTTPException(422, "Não é a sua vez.")
+    mv = _move(board, body.move)
+    user = {"uci": mv.uci(), "san": board.san(mv)}
+    board.push(mv)
+    user_moves = (len(body.moves) // 2) + 1
+    status = exercises.judge_drill(drill, board, user_moves)
+    reply = None
+    if status.state == "playing":
+        reply = _engine_reply(board, FULL_STRENGTH)
+        status = exercises.judge_drill(drill, board, user_moves)
+    return {
+        "user_move": user,
+        "engine_move": reply,
+        "status": status.__dict__,
+        "state": game_state(board).to_dict(),
+    }
 
 
 # --------------------------------------------------------------- frontend --

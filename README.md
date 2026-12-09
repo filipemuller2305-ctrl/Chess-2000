@@ -13,8 +13,48 @@ Ele tem três partes:
 3. **Coach AI.** Gera explicações em JSON, adaptadas ao Elo do jogador, com o Claude
    (`chesscheck/coach.py`).
 
-Também tem uma API HTTP (FastAPI) e uma interface web (`web/`). Na interface você cola um
-PGN, navega pelos lances classificados e pede explicações ao Coach.
+Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
+
+- **Jogar.** Partida contra a IA no tabuleiro (clique ou arraste as peças). A força da IA
+  vai de 400 a 3200 Elo. Cada lance seu pode ser classificado na hora, com o melhor lance
+  e um botão para pedir a explicação ao Coach. Ao fim, um botão leva a partida para a
+  análise completa.
+- **Exercícios.** Três tipos:
+  - *Táticas*: puzzles por trilha. O acerto de primeira é medido por trilha e entra na
+    métrica de aprovação (trilhas 2 e 5).
+  - *Finais*: drills jogados contra o Stockfish em força máxima. Incluem mates básicos,
+    regra do quadrado, oposição, Lucena, Philidor, regra de Tarrasch e Dama contra Torre.
+  - *Meus erros*: os erros, capivaradas e oportunidades perdidas das suas partidas
+    analisadas viram exercícios (passo 5 do método de análise).
+- **Analisar partida.** Você cola um PGN, navega pelos lances classificados e pede
+  explicações ao Coach.
+- **Trilhas** e **Método.** O conteúdo das Seções 2 e 3 da especificação.
+
+O progresso dos exercícios fica salvo no navegador (`localStorage`).
+
+### Adversário IA
+
+- Acima de 1350 Elo, usa o `UCI_LimitStrength`/`UCI_Elo` do próprio Stockfish.
+- Abaixo disso, o Stockfish calcula os 5 melhores lances e a IA sorteia um deles, dando
+  mais peso aos melhores. Quanto menor o Elo, mais ela erra, mas nunca deixa passar um
+  mate em 1. Ver `chesscheck/play.py`.
+
+### Puzzles
+
+Os puzzles de `chesscheck/data/puzzles.json` são gerados por `scripts/generate_puzzles.py`:
+
+1. O Stockfish joga partidas contra ele mesmo em força reduzida, com erros aleatórios.
+2. O script guarda as posições em que o lado a jogar tem um lance **único** que dá mate
+   ou ganha material. Cada uma é verificada de novo em profundidade 20.
+3. A solução continua enquanto o lance seguinte também for único.
+4. A trilha 1 recebe os mates em 1 e as peças penduradas. As demais trilhas são
+   distribuídas por dificuldade relativa: número de lances, sacrifício, lance silencioso.
+
+Na resolução, vale o lance da solução ou qualquer lance que dê mate. Para gerar mais:
+
+```bash
+python scripts/generate_puzzles.py --games 800 --per-track 40
+```
 
 ## Instalação
 
@@ -23,6 +63,14 @@ pip install -r requirements.txt
 sudo apt-get install stockfish        # ou defina STOCKFISH_PATH
 export ANTHROPIC_API_KEY=...          # necessário só para o Coach AI
 uvicorn chesscheck.api:app --reload   # abra http://localhost:8000
+```
+
+No Windows (PowerShell), aponte para o `.exe` do Stockfish baixado de
+https://stockfishchess.org/download/ e use `python -m uvicorn`:
+
+```powershell
+$env:STOCKFISH_PATH="C:\caminho\stockfish-windows-x86-64-avx2.exe"
+python -m uvicorn chesscheck.api:app
 ```
 
 Testes: `python -m pytest`. Os testes de integração são ignorados se o Stockfish não
@@ -48,6 +96,12 @@ estiver instalado.
 | POST | `/api/analyze-move` | classifica um lance (`fen`, `move`) |
 | POST | `/api/analyze-game` | analisa um PGN inteiro: lances, CPL por lado, ponto de virada |
 | POST | `/api/coach` | explicação do Coach AI (payload da Seção 6.2) |
+| POST | `/api/play/state` | estado e lances legais (`start_fen` + `moves`) |
+| POST | `/api/play/move` | aplica seu lance (com classificação) e devolve a resposta da IA |
+| GET | `/api/exercises` | puzzles (sem a solução) e drills de finais |
+| POST | `/api/exercises/puzzle/{id}/check` | confere um lance do puzzle |
+| POST | `/api/exercises/puzzle/{id}/hint` | lance correto do passo atual |
+| POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde |
 | GET | `/api/curriculum` | trilhas, protocolo CCAT, rotina diária e método de análise |
 | GET | `/api/curriculum/rating/{elo}` | trilha correspondente ao rating |
 | POST | `/api/progress` | verifica as métricas de aprovação de uma trilha |

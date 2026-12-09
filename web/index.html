@@ -10,7 +10,9 @@
   <header>
     <h1>ChessCheck <span>2000</span></h1>
     <nav>
-      <button class="tab active" data-tab="analysis">Analisar partida</button>
+      <button class="tab active" data-tab="play">Jogar</button>
+      <button class="tab" data-tab="exercises">Exercícios</button>
+      <button class="tab" data-tab="analysis">Analisar partida</button>
       <button class="tab" data-tab="tracks">Trilhas</button>
       <button class="tab" data-tab="method">Método</button>
     </nav>
@@ -18,7 +20,89 @@
   </header>
 
   <main>
-    <section id="analysis" class="panel active">
+    <!-- ======================================================== JOGAR == -->
+    <section id="play" class="panel active">
+      <div class="layout">
+        <div>
+          <div id="play-board" class="board"></div>
+          <div class="nav">
+            <button id="play-undo" title="Desfazer seu último lance">↶ Desfazer</button>
+            <button id="play-flip" title="Girar o tabuleiro">⇅ Girar</button>
+            <button id="play-resign">🏳 Abandonar</button>
+          </div>
+        </div>
+        <div class="side">
+          <div class="card">
+            <h3>Nova partida contra a IA</h3>
+            <div class="form">
+              <label>Jogar de
+                <select id="play-color">
+                  <option value="white">Brancas</option><option value="black">Pretas</option><option value="random">Aleatório</option>
+                </select>
+              </label>
+              <label>Força da IA (Elo)
+                <input id="play-strength" type="number" min="400" max="3200" step="50" value="1200">
+              </label>
+              <label class="check"><input id="play-feedback" type="checkbox" checked> Classificar meus lances durante a partida</label>
+              <label>Posição inicial (FEN, opcional)
+                <input id="play-fen" type="text" placeholder="em branco = posição inicial">
+              </label>
+              <button id="play-new" class="primary">Começar</button>
+            </div>
+            <p id="play-status" class="status"></p>
+          </div>
+          <div id="play-feedback-box" class="card" hidden></div>
+          <div id="coach-play" class="card coach" hidden></div>
+          <div class="card">
+            <div id="play-moves" class="movelist"></div>
+            <button id="play-analyze" hidden>🔎 Analisar esta partida</button>
+          </div>
+          <details class="card ccat">
+            <summary>Checklist CCAT antes de cada lance</summary>
+            <ol>
+              <li>O que o último lance do adversário ameaça?</li>
+              <li>A casa para onde vou está protegida?</li>
+              <li>Deixei alguma peça desprotegida?</li>
+              <li>Cheques, Capturas, Ataques e Ameaças a meu favor?</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== EXERCÍCIOS == -->
+    <section id="exercises" class="panel">
+      <div class="subtabs">
+        <button class="subtab active" data-sub="tactics">Táticas</button>
+        <button class="subtab" data-sub="drills">Finais</button>
+        <button class="subtab" data-sub="mistakes">Meus erros</button>
+        <span id="ex-stats" class="muted"></span>
+      </div>
+      <div class="layout">
+        <div>
+          <div id="ex-board" class="board"></div>
+          <div class="nav">
+            <button id="ex-retry">↺ Tentar de novo</button>
+            <button id="ex-solution">💡 Ver solução</button>
+            <button id="ex-next" class="primary">Próximo ▶</button>
+          </div>
+        </div>
+        <div class="side">
+          <div class="card">
+            <label id="ex-track-wrap">Trilha
+              <select id="ex-track"></select>
+            </label>
+            <h3 id="ex-title"></h3>
+            <p id="ex-prompt"></p>
+            <p id="ex-result" class="status"></p>
+          </div>
+          <div id="ex-list" class="card exlist"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= ANÁLISE == -->
+    <section id="analysis" class="panel">
       <div class="input-row">
         <textarea id="pgn" placeholder="Cole aqui o PGN da partida..."></textarea>
         <div class="controls">
@@ -57,6 +141,8 @@
     <section id="method" class="panel"></section>
   </main>
 
+  <div id="promo" class="promo" hidden></div>
+  <script src="/static/board.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

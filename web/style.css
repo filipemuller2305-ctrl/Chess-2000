@@ -57,3 +57,31 @@ td, th { padding: 4px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
   .board { grid-template-columns: repeat(8, 40px); grid-template-rows: repeat(8, 40px); }
   .sq { font-size: 30px; } .evalbar { height: 320px; } .lower, .input-row { grid-template-columns: 1fr; flex-direction: column; }
 }
+
+/* ---- tabuleiro interativo / jogar / exercícios ---- */
+.layout { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+.sq.sel::after { content: ""; position: absolute; inset: 0; background: rgba(20, 85, 30, .5); }
+.sq.dot::before { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, .25); z-index: 2; }
+.sq.cap::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 5px solid rgba(0, 0, 0, .25); z-index: 2; }
+.sq.hint::after { content: ""; position: absolute; inset: 0; background: rgba(40, 140, 255, .5); }
+.board .sq { cursor: pointer; touch-action: none; }
+.sq .coord.r { left: 2px; top: 1px; bottom: auto; }
+.sq .coord.f { right: 2px; bottom: 1px; left: auto; }
+.form { display: flex; flex-direction: column; gap: 8px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.form label.check { flex-direction: row; align-items: center; }
+.movelist { display: flex; flex-wrap: wrap; gap: 2px 6px; font-size: 14px; margin-bottom: 8px; max-height: 160px; overflow: auto; }
+.mvs { padding: 1px 2px; }
+.ccat summary { cursor: pointer; font-weight: 600; } .ccat ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+.status.ok, .ok { color: var(--accent); } .warn { color: var(--inaccuracy); }
+.subtabs { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.subtab.active { border-color: var(--accent); }
+.exlist { max-height: 360px; overflow: auto; font-size: 14px; }
+.exitem { padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+.exitem:hover { background: #2c3039; } .exitem.cur { background: #3a4150; }
+.promo { position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid #3a3f4a;
+  border-radius: 8px; padding: 10px; display: flex; gap: 6px; z-index: 10; box-shadow: 0 8px 30px #0008; }
+.promo[hidden] { display: none; }
+.promo button { font-size: 38px; width: 60px; height: 60px; padding: 0; }
+.promo .pc.w { color: #fff; text-shadow: 0 0 2px #000; } .promo .pc.b { color: #111; background: #ddd; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }

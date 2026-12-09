@@ -1,0 +1,70 @@
+[
+ {
+  "fen": "rnb1k1nr/ppp1q1pp/6Q1/2bPp3/6p1/N7/PP1PPPBP/R1B1K1NR b KQkq - 4 7",
+  "last_move": "c2g6",
+  "solution": [
+   "h7g6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P001"
+ },
+ {
+  "fen": "6k1/8/1P3pp1/r5R1/3N4/3r4/2N2PKP/8 b - - 2 55",
+  "last_move": "c5g5",
+  "solution": [
+   "a5g5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P002"
+ },
+ {
+  "fen": "rnbqkb1r/1pp1ppp1/p6p/3p2Pn/4PP2/3P4/PPP4P/RNBQKBNR w KQkq - 0 6",
+  "last_move": "d7d5",
+  "solution": [
+   "d1h5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P003"
+ },
+ {
+  "fen": "4qbnr/2pk1pB1/rpn4p/R7/P6P/1bP5/1P3PP1/2K3NR b - - 0 21",
+  "last_move": "b5a5",
+  "solution": [
+   "e8e1"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P004"
+ },
+ {
+  "fen": "2r3k1/6b1/3p2p1/3p4/pp1P1Bp1/R7/3N3P/3K1R2 b - - 2 46",
+  "last_move": "c2d1",
+  "solution": [
+   "b4a3",
+   "f4e3",
+   "c8e8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P005"
+ }
+]
