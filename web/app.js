@@ -53,7 +53,7 @@ function setStatus(node, text, kind = "") {
 
 async function askCoach(box, m) {
   box.hidden = false;
-  box.replaceChildren(el("p", { class: "muted" }, "Consultando o Coach AI..."));
+  box.replaceChildren(el("p", { class: "muted" }, "Consultando o Coach..."));
   try {
     const r = await api("/api/coach", {
       user_rating: rating(), fen_before: m.fen_before, move_played: m.san,
@@ -66,6 +66,9 @@ async function askCoach(box, m) {
       el("p", {}, r.detailed_explanation),
       el("p", {}, "Conceito: ", el("b", {}, r.tactical_concept)),
       el("p", { class: "tip" }, "💡 " + r.actionable_tip),
+      el("p", { class: "muted small" }, r.source === "offline"
+        ? "Coach offline (gratuito): explicação gerada pelo Stockfish e por regras do tabuleiro."
+        : "Explicação gerada pelo Claude."),
     );
   } catch (e) {
     box.replaceChildren(el("p", { class: "fail" }, "Coach indisponível: " + e.message));

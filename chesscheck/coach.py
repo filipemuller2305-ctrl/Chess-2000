@@ -170,8 +170,47 @@ def build_payload(req: CoachRequest) -> dict:
     }
 
 
+COACH_MODE = os.environ.get("CHESSCHECK_COACH", "offline")  # offline | auto | claude
+
+
+def _has_credentials() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def explain(req: CoachRequest, client: anthropic.Anthropic | None = None) -> dict:
+    """Escolhe o Coach: Claude (se houver credencial) ou o Coach offline gratuito.
+
+    CHESSCHECK_COACH=offline força o modo gratuito; =claude força o Claude.
+    No modo `auto`, falhas da API caem para o modo offline.
+    """
+    mode = COACH_MODE
+    if mode == "offline" or (mode == "auto" and client is None and not _has_credentials()):
+        return _offline(req)
+    try:
+        return explain_move(req, client=client)
+    except CoachError:
+        if mode == "claude":
+            raise
+        return _offline(req)
+
+
+def _offline(req: CoachRequest) -> dict:
+    from .coach_offline import explain_offline
+
+    return explain_offline(
+        user_rating=req.user_rating,
+        fen_before=req.fen_before,
+        move_played=req.move_played,
+        classification=req.classification,
+        eval_before=req.eval_before,
+        eval_after=req.eval_after,
+        best_engine_move=req.best_engine_move,
+        pv_line=req.pv_line,
+    )
+
+
 def explain_move(req: CoachRequest, client: anthropic.Anthropic | None = None) -> dict:
-    """Gera a explicação didática do lance (JSON validado pelo schema)."""
+    """Gera a explicação didática do lance com o Claude (JSON validado pelo schema)."""
     client = client or anthropic.Anthropic()
     payload = build_payload(req)
     try:
@@ -216,4 +255,5 @@ def explain_move(req: CoachRequest, client: anthropic.Anthropic | None = None) -
     symbol = SYMBOLS.get(req.classification)
     if symbol and symbol not in data.get("move_label", ""):
         data["move_label"] = f"{req.classification} ({symbol})"
+    data["source"] = "claude"
     return data

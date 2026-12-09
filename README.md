@@ -10,8 +10,11 @@ Ele tem três partes:
 2. **Motor de classificação de lances.** Usa Stockfish, Win% e ΔXP para dar a cada lance
    um de 10 rótulos (Brilliant … Blunder). Ficam em `chesscheck/classifier.py`,
    `engine.py` e `analysis.py`.
-3. **Coach AI.** Gera explicações em JSON, adaptadas ao Elo do jogador, com o Claude
-   (`chesscheck/coach.py`).
+3. **Coach.** Gera explicações em JSON, adaptadas ao Elo do jogador. O padrão é o
+   **Coach offline** (`chesscheck/coach_offline.py`), gratuito e local. Ele usa o
+   Stockfish e regras do tabuleiro: peça pendurada, mate permitido ou perdido, garfo,
+   ataque descoberto, captura, desenvolvimento e a linha de refutação. O Coach com
+   Claude (`chesscheck/coach.py`) é opcional e exige chave paga da API.
 
 Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
 
@@ -61,7 +64,6 @@ python scripts/generate_puzzles.py --games 800 --per-track 40
 ```bash
 pip install -r requirements.txt
 sudo apt-get install stockfish        # ou defina STOCKFISH_PATH
-export ANTHROPIC_API_KEY=...          # necessário só para o Coach AI
 uvicorn chesscheck.api:app --reload   # abra http://localhost:8000
 ```
 
@@ -83,6 +85,7 @@ estiver instalado.
 | `STOCKFISH_PATH` | auto (`PATH`, `/usr/games`) | binário do Stockfish |
 | `CHESSCHECK_DEPTH` | `20` | profundidade padrão da engine |
 | `CHESSCHECK_THREADS` | padrão do Stockfish | threads da engine |
+| `CHESSCHECK_COACH` | `offline` | `offline` (grátis), `claude` (exige `ANTHROPIC_API_KEY`) ou `auto` (Claude se houver chave; senão offline) |
 | `CHESSCHECK_COACH_MODEL` | `claude-opus-5-5` | modelo do Coach AI |
 | `CHESSCHECK_COACH_EFFORT` | `medium` | esforço do modelo (`low` … `max`) |
 

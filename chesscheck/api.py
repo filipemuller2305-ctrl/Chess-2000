@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from . import curriculum, exercises
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
-from .coach import CoachError, CoachRequest, explain_move
+from .coach import CoachError, CoachRequest, explain
 from .engine import Analyzer, EngineNotFound
 from .play import FULL_STRENGTH, board_from, engine_move, game_state
 from .winprob import centipawns_to_win_pct
@@ -198,7 +198,7 @@ def coach(body: CoachIn) -> dict:
     board = _board(body.fen_before)
     _move(board, body.move_played)
     try:
-        return explain_move(CoachRequest(**body.model_dump()))
+        return explain(CoachRequest(**body.model_dump()))
     except CoachError as e:
         raise HTTPException(503, str(e)) from e
 

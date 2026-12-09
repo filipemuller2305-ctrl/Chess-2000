@@ -85,3 +85,4 @@ td, th { padding: 4px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .promo button { font-size: 38px; width: 60px; height: 60px; padding: 0; }
 .promo .pc.w { color: #fff; text-shadow: 0 0 2px #000; } .promo .pc.b { color: #111; background: #ddd; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.small { font-size: 12px; }

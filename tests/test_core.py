@@ -187,3 +187,46 @@ def test_explain_move_request_shape():
     assert kw["output_config"]["format"]["type"] == "json_schema"
     payload = json.loads(kw["messages"][0]["content"].split("\n\n", 1)[1])
     assert payload["user_rating"] == 850 and payload["fen_after"]
+
+
+# --------------------------------------------------------- coach offline ---
+
+def test_explain_uses_offline_without_credentials(monkeypatch):
+    from chesscheck import coach
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.setattr(coach, "COACH_MODE", "auto")
+    req = CoachRequest(
+        user_rating=850,
+        fen_before="rnbqkbnr/pppp1ppp/8/4p3/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq - 0 3",
+        move_played="Qxf7+",
+        classification="Blunder",
+        eval_before=26,
+        eval_after=-571,
+        best_engine_move="Bc4",
+        pv_line=["Bc4"],
+    )
+    out = coach.explain(req)
+    assert out["source"] == "offline"
+    assert out["move_label"] == "Blunder (??)"
+    assert "dama em f7" in out["one_sentence_summary"]
+    assert "capturada pelo rei em e8" in out["detailed_explanation"]
+    assert set(out) >= {"one_sentence_summary", "detailed_explanation", "tactical_concept", "actionable_tip"}
+
+
+def test_offline_motifs():
+    from chesscheck.coach_offline import explain_offline
+
+    # Mate perdido.
+    r = explain_offline(1000, "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", "h3", "Mistake",
+                        MATE_CP - 1, 600, "Rd8#", ["Rd8#"])
+    assert r["tactical_concept"] == "Mate perdido" and "Rd8#" in r["detailed_explanation"]
+    # Ataque descoberto como melhor lance; PV em UCI também é aceita.
+    r = explain_offline(1500, "3q4/8/7k/8/3N4/8/8/3R2K1 w - - 0 1", "Nb5", "Blunder",
+                        900, -200, "Nf5+", ["d4f5", "h6g6", "d1d8"])
+    assert "abre a linha da torre em d1 contra a dama em d8" in r["detailed_explanation"]
+    # Lance bom: mate.
+    r = explain_offline(1200, "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+                        "Qxf7#", "Best", MATE_CP - 1, MATE_CP - 1, "Qxf7#", ["Qxf7#"])
+    assert r["tactical_concept"] == "Xeque-mate"
