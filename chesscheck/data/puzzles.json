@@ -1,9 +1,9 @@
 [
  {
-  "fen": "rnb1k1nr/ppp1q1pp/6Q1/2bPp3/6p1/N7/PP1PPPBP/R1B1K1NR b KQkq - 4 7",
-  "last_move": "c2g6",
+  "fen": "1b1k4/1pq2Rp1/8/p1P4n/4Q2p/4P2P/P2P2r1/B4RK1 w - - 0 28",
+  "last_move": "g5g2",
   "solution": [
-   "h7g6"
+   "e4g2"
   ],
   "mate_in": null,
   "themes": [
@@ -13,10 +13,10 @@
   "id": "P001"
  },
  {
-  "fen": "6k1/8/1P3pp1/r5R1/3N4/3r4/2N2PKP/8 b - - 2 55",
-  "last_move": "c5g5",
+  "fen": "1k4r1/1p6/p3p1r1/4Q3/4Pb2/PPPPNP1P/4K3/5R2 b - - 0 41",
+  "last_move": "h5e5",
   "solution": [
-   "a5g5"
+   "f4e5"
   ],
   "mate_in": null,
   "themes": [
@@ -26,10 +26,10 @@
   "id": "P002"
  },
  {
-  "fen": "rnbqkb1r/1pp1ppp1/p6p/3p2Pn/4PP2/3P4/PPP4P/RNBQKBNR w KQkq - 0 6",
-  "last_move": "d7d5",
+  "fen": "1k6/p7/2p4p/2N5/2P4p/3p1p1K/P4P2/1R2r3 b - - 1 43",
+  "last_move": "b7c5",
   "solution": [
-   "d1h5"
+   "e1b1"
   ],
   "mate_in": null,
   "themes": [
@@ -39,10 +39,389 @@
   "id": "P003"
  },
  {
-  "fen": "4qbnr/2pk1pB1/rpn4p/R7/P6P/1bP5/1P3PP1/2K3NR b - - 0 21",
-  "last_move": "b5a5",
+  "fen": "2b2r2/1R4k1/2n4p/8/4BP1P/1P6/1P2N3/6K1 b - - 0 39",
+  "last_move": "b8b7",
   "solution": [
-   "e8e1"
+   "c8b7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P004"
+ },
+ {
+  "fen": "2q2r2/1Q3kpp/3p1p2/p3p3/P1P5/3P4/1P3PPP/R4RK1 b - - 0 21",
+  "last_move": "b8b7",
+  "solution": [
+   "c8b7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P005"
+ },
+ {
+  "fen": "8/R7/4k3/3pp1p1/6K1/8/8/r7 w - - 4 56",
+  "last_move": "d1a1",
+  "solution": [
+   "a7a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P006"
+ },
+ {
+  "fen": "8/r1k5/4p3/2P1P2p/R5p1/8/2K4P/8 w - - 1 66",
+  "last_move": "b6c7",
+  "solution": [
+   "a4a7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P007"
+ },
+ {
+  "fen": "1n3rk1/1bp2ppp/1p2p3/3p4/1pN5/3PP2P/2PN1PP1/4KB1R b K - 1 19",
+  "last_move": "a3c4",
+  "solution": [
+   "d5c4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P008"
+ },
+ {
+  "fen": "rnbqk2r/3pbppp/pp2pn2/1Np5/P1P5/1P2PN2/3PBPPP/R1BQK2R b KQkq - 0 8",
+  "last_move": "a2a4",
+  "solution": [
+   "a6b5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P009"
+ },
+ {
+  "fen": "8/1r5p/1p4k1/2N1R3/3P4/2RP4/P4nr1/2K5 w - - 5 40",
+  "last_move": "c7b7",
+  "solution": [
+   "c5b7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P010"
+ },
+ {
+  "fen": "8/kp6/p7/2q2p2/3Q4/5P2/P7/K7 w - - 2 54",
+  "last_move": "c2c5",
+  "solution": [
+   "d4c5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P011"
+ },
+ {
+  "fen": "r2k1b1r/2p1pppp/ppn4n/5b2/1PB1N3/P4N2/2P2PPP/R1B1KR2 b Q - 3 12",
+  "last_move": "h1f1",
+  "solution": [
+   "f5e4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P012"
+ },
+ {
+  "fen": "r3k2r/3pbppp/ppp1p3/8/1P1P4/1Qq5/P3RPPP/4NK1R w kq - 0 19",
+  "last_move": "d3c3",
+  "solution": [
+   "b3c3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P013"
+ },
+ {
+  "fen": "r2qr1k1/pp3pp1/P4n2/6p1/2pN4/Q4P2/1P2BP1P/R3K2R b KQ - 0 19",
+  "last_move": "g2f3",
+  "solution": [
+   "d8d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P014"
+ },
+ {
+  "fen": "r6k/1pp2p1p/p2q4/4p1Qb/4P3/1PP3PB/P7/2R1K3 w - - 2 37",
+  "last_move": "g8h8",
+  "solution": [
+   "g5h5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P015"
+ },
+ {
+  "fen": "rn1k4/1ppbb1p1/p4qn1/2Pp1pBQ/3P4/5P2/PP4PP/RN3RK1 w - - 1 17",
+  "last_move": "d6f6",
+  "solution": [
+   "g5f6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P016"
+ },
+ {
+  "fen": "3rr1k1/1p3b1p/p7/P1N1P1p1/5pB1/8/NPnB1KP1/R6R b - - 1 26",
+  "last_move": "e1f2",
+  "solution": [
+   "d8d2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P017"
+ },
+ {
+  "fen": "r1b2b1r/1p1k2pp/p1pp4/B4P2/5n2/1P6/P1P1NPPP/3R1RK1 w - - 1 19",
+  "last_move": "c7d7",
+  "solution": [
+   "e2f4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P018"
+ },
+ {
+  "fen": "r1bqk2r/pp2bppp/2ppnn2/8/2PQP3/2N2NBP/PP2BPP1/R3K2R b KQkq - 4 10",
+  "last_move": "f4g3",
+  "solution": [
+   "e6d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada",
+   "Garfo (duplo ataque)"
+  ],
+  "track": 1,
+  "id": "P019"
+ },
+ {
+  "fen": "rnbqk1nr/1pp1bppp/p3p3/8/3Pp3/P1N2N2/1PP2PPP/R1BQKB1R b KQkq d3 0 6",
+  "last_move": "d2d4",
+  "solution": [
+   "e4f3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P020"
+ },
+ {
+  "fen": "2r5/3kpp2/p1p3p1/3bb1N1/1p6/5P2/1PPK3Q/R7 b - - 0 26",
+  "last_move": "d1a1",
+  "solution": [
+   "e5h2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P021"
+ },
+ {
+  "fen": "5k2/1R2n1p1/p3P3/q1P2p1p/2Q3P1/8/B4PP1/3rN1K1 b - - 2 42",
+  "last_move": "f3e1",
+  "solution": [
+   "a5e1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P022"
+ },
+ {
+  "fen": "rn5r/1Bp1kp2/4bn2/p7/8/P1N3Pp/1PP1PP1P/2RR2K1 w - - 1 17",
+  "last_move": "c8e6",
+  "solution": [
+   "b7a8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P023"
+ },
+ {
+  "fen": "1rbqk2r/p3bppp/3ppn2/npp5/1P2P3/N1PP1NPP/P4PB1/R1BQK2R w KQk - 0 10",
+  "last_move": "b7b5",
+  "solution": [
+   "b4a5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P024"
+ },
+ {
+  "fen": "rn1qkb1r/1bpp2pp/4pn2/pp3p2/2N4P/2PPPN2/PP3PP1/1RBQKB1R b Kkq - 0 8",
+  "last_move": "e2e3",
+  "solution": [
+   "b5c4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P025"
+ },
+ {
+  "fen": "rn4k1/2q2ppp/ppBp4/2pP2r1/P1N1Pn2/1PN3Pb/5P2/R2Q1RK1 w - - 0 22",
+  "last_move": "c8h3",
+  "solution": [
+   "c6a8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P026"
+ },
+ {
+  "fen": "r2k2nr/p1p3pp/p1qb1p2/4pb1Q/3Pp3/1NP4N/P4PPP/R1B1R1K1 w - - 10 14",
+  "last_move": "e8d8",
+  "solution": [
+   "h5f5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P027"
+ },
+ {
+  "fen": "rn3rk1/5pb1/pN3np1/2pb3p/5B1P/8/PPPQBP1q/2KR2N1 w - - 0 16",
+  "last_move": "g2h2",
+  "solution": [
+   "f4h2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P028"
+ },
+ {
+  "fen": "rn3rk1/1b3pb1/p2p2p1/1Np3qR/B3p1N1/5P2/PPP1Q3/R3K3 w Q - 0 22",
+  "last_move": "e7g5",
+  "solution": [
+   "h5g5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P029"
+ },
+ {
+  "fen": "rnq1Rbk1/3b1ppp/p1p5/8/1P6/5QP1/5PBP/3R2K1 w - - 1 28",
+  "last_move": "c5f8",
+  "solution": [
+   "e8c8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada",
+   "Garfo (duplo ataque)"
+  ],
+  "track": 1,
+  "id": "P030"
+ },
+ {
+  "fen": "r4r2/1pp1k3/p1q4p/3ppb1N/7P/1P1QP3/P1P1BP1K/R5R1 b - - 1 23",
+  "last_move": "g2h2",
+  "solution": [
+   "f5d3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P031"
+ },
+ {
+  "fen": "r5kb/3qn2p/3p2p1/2p2pP1/2P4P/3QP1PN/R5bK/2B2R2 b - - 0 35",
+  "last_move": "f2a2",
+  "solution": [
+   "a8a2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Peça pendurada"
+  ],
+  "track": 1,
+  "id": "P032"
+ },
+ {
+  "fen": "3rkrQ1/pp6/2p5/4p3/P3p1NP/8/2q5/4K1R1 w - - 10 39",
+  "last_move": "f7f8",
+  "solution": [
+   "g8e6"
   ],
   "mate_in": 1,
   "themes": [
@@ -50,7 +429,510 @@
    "Mate no corredor"
   ],
   "track": 1,
-  "id": "P004"
+  "id": "P033"
+ },
+ {
+  "fen": "5k2/1p5R/p5P1/2P5/PP3P2/3R4/1K1P2r1/8 w - - 7 52",
+  "last_move": "e7f8",
+  "solution": [
+   "d3d8"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P034"
+ },
+ {
+  "fen": "rnb1k2r/pp3pp1/1qpP4/4P2p/1b3Nn1/1P4P1/PBPP3P/RN1QKB1R b KQkq - 2 10",
+  "last_move": "h3f4",
+  "solution": [
+   "b6f2"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P035"
+ },
+ {
+  "fen": "3r1rk1/1p2qpp1/7p/pB6/P1P1p1PP/4n2K/4Qb2/R2R4 b - - 0 30",
+  "last_move": "c3c4",
+  "solution": [
+   "e7h4"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1"
+  ],
+  "track": 1,
+  "id": "P036"
+ },
+ {
+  "fen": "r1bq1knr/ppp3pp/3bp3/3pN2Q/8/8/PPP2PPP/RNB2RK1 w - - 3 10",
+  "last_move": "e8f8",
+  "solution": [
+   "h5f7"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P037"
+ },
+ {
+  "fen": "r2k1b1r/1p1B2pp/1n3p2/p3P1q1/P4n2/BQP2P2/6PP/RN1RN1K1 w - - 1 22",
+  "last_move": "e8d8",
+  "solution": [
+   "b3b6"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P038"
+ },
+ {
+  "fen": "r3kbnr/ppp2ppp/4b3/1P6/2Bp4/P7/R1PqNPPP/2BQ1K1R b kq - 1 13",
+  "last_move": "e1f1",
+  "solution": [
+   "d2d1"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P039"
+ },
+ {
+  "fen": "r4k2/1p3p2/1B1N2Q1/3Rp3/2P5/PP2Pp1r/4N3/2K5 w - - 0 37",
+  "last_move": "f4f3",
+  "solution": [
+   "g6f7"
+  ],
+  "mate_in": 1,
+  "themes": [
+   "Mate em 1",
+   "Mate no corredor"
+  ],
+  "track": 1,
+  "id": "P040"
+ },
+ {
+  "fen": "1R6/8/p7/8/2P2k2/p3n3/P3Kp2/8 b - - 5 67",
+  "last_move": "g8b8",
+  "solution": [
+   "f2f1q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P041"
+ },
+ {
+  "fen": "5k2/2P1pp2/1p3np1/4r3/8/P1K5/5PpP/3R4 w - - 1 31",
+  "last_move": "e8f8",
+  "solution": [
+   "c7c8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P042"
+ },
+ {
+  "fen": "r7/1p1nq1Qk/2p3p1/pP1r1p2/P1p3P1/2B1P2P/5PK1/2RR4 b - - 0 28",
+  "last_move": "d4g7",
+  "solution": [
+   "e7g7",
+   "c3g7",
+   "h7g7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P043"
+ },
+ {
+  "fen": "8/8/2bR4/1p1r4/p2Kpk2/P7/1P2B3/8 w - - 1 54",
+  "last_move": "c5d5",
+  "solution": [
+   "d6d5",
+   "c6d5",
+   "d4d5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P044"
+ },
+ {
+  "fen": "8/1R3pk1/6rq/3P3P/4p1K1/4P1P1/5P2/2R5 w - - 0 42",
+  "last_move": "f6g6",
+  "solution": [
+   "h5g6",
+   "h6g6",
+   "g4h3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P045"
+ },
+ {
+  "fen": "2r1Q3/1p3pk1/q3N1p1/r6p/P2Pp2P/4PbPK/1R3P2/R7 b - - 16 31",
+  "last_move": "f4e6",
+  "solution": [
+   "a6e6",
+   "e8e6",
+   "f7e6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P046"
+ },
+ {
+  "fen": "5rk1/3n1p2/6p1/3p1pNp/q1p2Pn1/4P2P/rRPPB1PK/1Q1R4 w - - 4 24",
+  "last_move": "f6g4",
+  "solution": [
+   "h3g4",
+   "a2b2",
+   "b1b2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P047"
+ },
+ {
+  "fen": "8/3P4/2k1p2p/4P1p1/p1P5/8/1r5P/3K4 w - - 0 59",
+  "last_move": "f2b2",
+  "solution": [
+   "d7d8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P048"
+ },
+ {
+  "fen": "3R4/8/p7/8/2P5/p3K1k1/P4p2/8 b - - 0 66",
+  "last_move": "e2e3",
+  "solution": [
+   "f2f1q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P049"
+ },
+ {
+  "fen": "8/6p1/2B2P2/8/4p3/4K3/7p/6k1 b - - 0 67",
+  "last_move": "f5f6",
+  "solution": [
+   "h2h1q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P050"
+ },
+ {
+  "fen": "8/6p1/5p2/3B1P2/3KP3/8/7p/6k1 b - - 1 65",
+  "last_move": "e3d4",
+  "solution": [
+   "h2h1q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P051"
+ },
+ {
+  "fen": "4k3/3R1p1p/2P4P/3P4/4r3/p4PK1/3r4/8 w - - 4 58",
+  "last_move": "e7e8",
+  "solution": [
+   "f3e4",
+   "a3a2",
+   "d7a7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P052"
+ },
+ {
+  "fen": "2k5/5p2/pR6/3p1p2/3N4/5P2/6P1/q2RK3 b - - 2 51",
+  "last_move": "d2d1",
+  "solution": [
+   "a1a5",
+   "e1e2",
+   "a5b6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P053"
+ },
+ {
+  "fen": "3rk3/5p2/3r1pp1/1Pp5/p1B1P2P/P4P2/3R1K1P/3R4 b - - 0 40",
+  "last_move": "d3c4",
+  "solution": [
+   "d6d2",
+   "d1d2",
+   "d8d2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P054"
+ },
+ {
+  "fen": "3RRb2/5prk/3q2p1/6P1/p4P1p/P1P4P/1P6/K7 w - - 2 39",
+  "last_move": "g8h7",
+  "solution": [
+   "e8f8",
+   "d6d8",
+   "f8d8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P055"
+ },
+ {
+  "fen": "1k6/2p4p/1p1rp2r/3p1p2/PP1P4/3QPP1n/2P4P/3K1B2 b - - 2 35",
+  "last_move": "a6d3",
+  "solution": [
+   "h3f2",
+   "d1d2",
+   "f2d3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P056"
+ },
+ {
+  "fen": "R7/1R2p3/3pk1p1/p5P1/2Nr1n2/1K3P2/4n3/8 b - - 5 51",
+  "last_move": "d2c4",
+  "solution": [
+   "e2c1",
+   "b3c2",
+   "d4c4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P057"
+ },
+ {
+  "fen": "r1k1n2r/p2p4/3Pp1R1/2p3Bp/3nN2P/5p2/P7/R3K3 b Q - 2 38",
+  "last_move": "g8g6",
+  "solution": [
+   "d4c2",
+   "e1f2",
+   "c2a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P058"
+ },
+ {
+  "fen": "1n5r/r1p2p1p/ppBb3p/4Npk1/1P6/P7/2P2PPP/2KRR3 b - - 5 22",
+  "last_move": "d7e5",
+  "solution": [
+   "d6e5",
+   "e1e5",
+   "b8c6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P059"
+ },
+ {
+  "fen": "2b4k/1p4p1/2r5/3pn3/8/P3P1bP/2p1QrP1/R1B2N1K w - - 4 31",
+  "last_move": "f7f2",
+  "solution": [
+   "e2h5",
+   "h8g8",
+   "f1g3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P060"
+ },
+ {
+  "fen": "4R3/k1p5/1p1p4/pP1B2q1/7p/2N2p2/2K2PP1/8 b - - 1 51",
+  "last_move": "d2c2",
+  "solution": [
+   "g5g6",
+   "c2d2",
+   "g6e8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P061"
+ },
+ {
+  "fen": "4R3/k1p5/1p1p4/pP1B2q1/7p/2NK1p2/5PP1/8 b - - 1 51",
+  "last_move": "d2d3",
+  "solution": [
+   "g5g6",
+   "d5e4",
+   "g6e8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P062"
+ },
+ {
+  "fen": "R7/1k1P4/1r2p2p/4P1p1/p1P2r2/8/4K2P/8 w - - 0 50",
+  "last_move": "b3b6",
+  "solution": [
+   "d7d8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 2,
+  "id": "P063"
+ },
+ {
+  "fen": "8/3k2r1/1bp1n1p1/7p/p5P1/R1B5/BPK5/8 w - - 2 48",
+  "last_move": "c5e6",
+  "solution": [
+   "a2e6",
+   "d7e6",
+   "c3g7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P064"
+ },
+ {
+  "fen": "8/8/2Qp1p2/2pNk2K/2P3P1/p6P/8/4q3 w - - 3 42",
+  "last_move": "e6e5",
+  "solution": [
+   "c6e8",
+   "e5d4",
+   "e8e1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P065"
+ },
+ {
+  "fen": "8/8/pp1r1pp1/2p2k2/2P4P/1P1nB3/P2R1PK1/R3r3 w - - 3 30",
+  "last_move": "e2e1",
+  "solution": [
+   "d2d3",
+   "d6d3",
+   "a1e1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P066"
+ },
+ {
+  "fen": "3q4/3k4/7p/5p2/8/pB2RpP1/7P/3K4 w - - 0 59",
+  "last_move": "e7d7",
+  "solution": [
+   "e3d3",
+   "d7e7",
+   "d3d8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P067"
+ },
+ {
+  "fen": "8/6k1/5r2/8/3Qq1Pp/5N1P/5PK1/8 w - - 0 61",
+  "last_move": "c6e4",
+  "solution": [
+   "d4e4",
+   "f6f7",
+   "f3h4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P068"
  },
  {
   "fen": "2r3k1/6b1/3p2p1/3p4/pp1P1Bp1/R7/3N3P/3K1R2 b - - 2 46",
@@ -65,6 +947,2706 @@
    "Combinação"
   ],
   "track": 2,
-  "id": "P005"
+  "id": "P069"
+ },
+ {
+  "fen": "2k5/1bpr3Q/1p6/pP4pp/3N1p2/P4N1P/3n2P1/4K2R b - - 0 34",
+  "last_move": "d3h7",
+  "solution": [
+   "d2f3",
+   "g2f3",
+   "d7h7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P070"
+ },
+ {
+  "fen": "7R/8/2p2p2/p1P1n2P/P4k2/8/6r1/1B2K3 b - - 1 58",
+  "last_move": "d2e1",
+  "solution": [
+   "g2g1",
+   "e1d2",
+   "g1b1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P071"
+ },
+ {
+  "fen": "7k/5p2/5q1P/7b/8/PBr1P3/1K6/4Q3 w - - 0 44",
+  "last_move": "d3c3",
+  "solution": [
+   "e1c3",
+   "f6c3",
+   "b2c3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P072"
+ },
+ {
+  "fen": "q4k2/5p1r/4Q1p1/b1p1P1Pp/2R4P/3P4/1P4B1/7K b - - 0 42",
+  "last_move": "f6e6",
+  "solution": [
+   "a8g2",
+   "h1g2",
+   "f7e6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P073"
+ },
+ {
+  "fen": "rnb1k2r/5pp1/p4n1p/1p6/2p1P3/P1R4N/1BPK2PP/5B1R b - - 1 20",
+  "last_move": "b3c3",
+  "solution": [
+   "f6e4",
+   "d2c1",
+   "e4c3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 2,
+  "id": "P074"
+ },
+ {
+  "fen": "2r3k1/3Rbpp1/4p3/4P3/8/pPp1BK2/2P2P1P/8 w - - 0 36",
+  "last_move": "a4a3",
+  "solution": [
+   "d7e7",
+   "c8a8",
+   "e3d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P075"
+ },
+ {
+  "fen": "4r1k1/8/2p2p1p/p1B4P/P1P4R/3n1BP1/8/3n1K2 b - - 0 36",
+  "last_move": "g2g3",
+  "solution": [
+   "e8e1",
+   "f1g2",
+   "d3c5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P076"
+ },
+ {
+  "fen": "3r3k/pp2b1p1/2p1P2p/7P/1Pq5/P3r2R/3N1BK1/4R3 w - - 0 33",
+  "last_move": "e5e3",
+  "solution": [
+   "d2c4",
+   "e3e1",
+   "f2e1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P077"
+ },
+ {
+  "fen": "5rk1/pp1n3p/2p3pP/6B1/2p4P/2Pp4/1P2q1Q1/4R1K1 w - - 4 34",
+  "last_move": "g4e2",
+  "solution": [
+   "e1e2",
+   "d3e2",
+   "g2e2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P078"
+ },
+ {
+  "fen": "1r4r1/3kp3/p1p1p3/3p2R1/3P3p/PP3R2/2P4P/3N1nK1 w - - 0 30",
+  "last_move": "e3f1",
+  "solution": [
+   "g5g8",
+   "b8g8",
+   "g1f1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P079"
+ },
+ {
+  "fen": "rbb1k2r/1p4p1/p1n4p/2p1pp2/4BP2/1PP5/P1N1N1PP/R1Bq1R1K w kq - 0 15",
+  "last_move": "d8d1",
+  "solution": [
+   "e4c6",
+   "c8d7",
+   "f1d1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 2,
+  "id": "P080"
+ },
+ {
+  "fen": "rn1k1b1r/1p3pp1/p1bNp2p/2P1P3/n1P5/B5P1/P1P2P1P/3RKBR1 w - - 8 17",
+  "last_move": "e8d8",
+  "solution": [
+   "d6f7",
+   "d8e8",
+   "f7h8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P081"
+ },
+ {
+  "fen": "2r2rk1/B4pp1/5n2/p4b2/1R2N3/6Pp/5P1P/1R4KB b - - 0 28",
+  "last_move": "a4b4",
+  "solution": [
+   "a5b4",
+   "e4f6",
+   "g7f6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P082"
+ },
+ {
+  "fen": "4R3/1p1nb3/4k1p1/p2qp3/Pp6/5QPK/8/8 w - - 13 49",
+  "last_move": "f8e7",
+  "solution": [
+   "e8e7",
+   "e6e7",
+   "f3d5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P083"
+ },
+ {
+  "fen": "k5r1/qp6/P1n1p3/1R2Pp1P/P1p2P2/5Q2/7K/4B1N1 b - - 0 47",
+  "last_move": "e2g1",
+  "solution": [
+   "a7g1",
+   "h2h3",
+   "g1e1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P084"
+ },
+ {
+  "fen": "rn1qk2r/p1ppbppp/4pB2/1p6/1P6/P4b2/2PPPPPP/RN1QKB1R b KQkq - 0 7",
+  "last_move": "b2f6",
+  "solution": [
+   "e7f6",
+   "e2f3",
+   "f6a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P085"
+ },
+ {
+  "fen": "r5k1/1pp2p1p/6b1/p3p1Q1/4P3/1P4P1/P2R4/2qB1K2 w - - 0 46",
+  "last_move": "a6a5",
+  "solution": [
+   "d2d8",
+   "a8d8",
+   "g5c1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P086"
+ },
+ {
+  "fen": "r5k1/pp2b1pp/2B1q3/2p5/3p1r2/P2P4/1PP3PP/R2Q1RK1 w - - 0 20",
+  "last_move": "f8f4",
+  "solution": [
+   "f1f4",
+   "e6e3",
+   "f4f2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P087"
+ },
+ {
+  "fen": "r1b1kb2/n1Qpp3/1q2N1r1/3P4/1p3P2/8/1PP3PP/R1BK3R b - - 1 24",
+  "last_move": "g5e6",
+  "solution": [
+   "g6e6",
+   "c7b6",
+   "e6b6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P088"
+ },
+ {
+  "fen": "r1bqk2r/4b1pp/p1n1P3/1p5n/2ppPN2/8/PPP2PPP/RNBQK2R w kq - 0 14",
+  "last_move": "f6h5",
+  "solution": [
+   "d1h5",
+   "g7g6",
+   "f4g6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P089"
+ },
+ {
+  "fen": "r2qk2r/1pp1pp2/p3b3/2P1p3/4P1n1/2P5/PP2B1PP/R1BQK2R w KQkq - 0 13",
+  "last_move": "d6e5",
+  "solution": [
+   "e2g4",
+   "e6g4",
+   "d1g4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P090"
+ },
+ {
+  "fen": "rnbqk2r/p2p1pbp/1pp1p3/5nP1/8/3P4/PPPQPBPP/RN1K1BNR b kq - 7 8",
+  "last_move": "e1d1",
+  "solution": [
+   "g7b2",
+   "c2c3",
+   "b2a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P091"
+ },
+ {
+  "fen": "4kb1r/p2npp1p/3pbnp1/8/Q2PP3/2qB4/P1PB1PPP/R3K1NR b KQk - 1 12",
+  "last_move": "c1d2",
+  "solution": [
+   "c3a1",
+   "e1e2",
+   "f8g7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P092"
+ },
+ {
+  "fen": "7k/2p5/1p4rp/p2r1P2/P1P3P1/1b1nQp1P/1P6/4R1K1 b - - 2 37",
+  "last_move": "c5e3",
+  "solution": [
+   "f3f2",
+   "e3f2",
+   "d3f2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P093"
+ },
+ {
+  "fen": "r2q2nr/5k1p/p1n2p1B/1p2p3/3pP3/1P1B1P2/P1PNKP2/6QR w - - 0 20",
+  "last_move": "e7e5",
+  "solution": [
+   "g1g7",
+   "f7e6",
+   "g7h8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P094"
+ },
+ {
+  "fen": "rnbq1rk1/pp2b1pp/2p2p2/3p4/1PNPn1P1/2P5/P3BP1P/RNBQ1RK1 b - - 1 10",
+  "last_move": "e5c4",
+  "solution": [
+   "d5c4",
+   "e2c4",
+   "g8h8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P095"
+ },
+ {
+  "fen": "2q5/6pk/n1P4p/Q4p2/1rb1B2P/2R3P1/5P2/6K1 w - - 0 39",
+  "last_move": "f7f5",
+  "solution": [
+   "e4f5",
+   "c8f5",
+   "a5f5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P096"
+ },
+ {
+  "fen": "3r4/2p1k1p1/8/1RP1P3/2K2N1P/6n1/P2r4/4R3 b - - 11 38",
+  "last_move": "e4e1",
+  "solution": [
+   "d2d4",
+   "c4b3",
+   "d4f4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P097"
+ },
+ {
+  "fen": "4k2r/1p2b3/p1p2nRp/P1n2R2/2B5/1PN1PK2/1B1r3P/8 b - - 1 27",
+  "last_move": "e2f3",
+  "solution": [
+   "d2b2",
+   "f5c5",
+   "e7c5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P098"
+ },
+ {
+  "fen": "r2qk2r/1bp1bppp/p1n1p2n/4P3/Qp3P2/2pP1B2/PP2N1PP/RNB1K2R w KQkq - 2 12",
+  "last_move": "f8e7",
+  "solution": [
+   "f3c6",
+   "b7c6",
+   "a4c6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P099"
+ },
+ {
+  "fen": "1q2kbnr/r2b1ppp/p3p3/2p5/4BB2/3n1N2/PP3PPP/RN1R2K1 w k - 0 16",
+  "last_move": "e5d3",
+  "solution": [
+   "f4b8",
+   "d3b2",
+   "d1d2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P100"
+ },
+ {
+  "fen": "K7/p3kp2/1r1pp1p1/1N6/7r/2bQ4/P7/R7 b - - 5 39",
+  "last_move": "b7a8",
+  "solution": [
+   "c3a1",
+   "a8a7",
+   "b6c6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P101"
+ },
+ {
+  "fen": "r1b2k2/pp6/2n3p1/5n2/2q1B1pP/3Q4/P1P3K1/R6R w - - 3 25",
+  "last_move": "g3f5",
+  "solution": [
+   "e4f5",
+   "c4d3",
+   "f5d3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P102"
+ },
+ {
+  "fen": "r3kb1r/1bq2pp1/ppn1pnN1/2p5/2P1P3/NP1p1QPp/PB1P1P1P/R3R1KB b kq - 3 15",
+  "last_move": "e5g6",
+  "solution": [
+   "f7g6",
+   "b2f6",
+   "g7f6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P103"
+ },
+ {
+  "fen": "r1q2rk1/1b1n1pp1/pp2p2p/8/2PNn2P/2N5/P2BQPP1/R3R1K1 w - - 0 23",
+  "last_move": "g3e4",
+  "solution": [
+   "c3e4",
+   "b7e4",
+   "e2e4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P104"
+ },
+ {
+  "fen": "r2k2q1/1ppbb1p1/p1n3n1/2Pp1pBQ/3P4/2N2P2/PP4PP/4RRK1 w - - 5 19",
+  "last_move": "e6g8",
+  "solution": [
+   "h5g6",
+   "e7g5",
+   "g6g5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P105"
+ },
+ {
+  "fen": "1r2k2r/pb2ppb1/3qNn2/2p3p1/1p4Pp/3P3P/PPPQ1PB1/1N2RRK1 b k - 1 18",
+  "last_move": "f4e6",
+  "solution": [
+   "f7e6",
+   "g2b7",
+   "b8b7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P106"
+ },
+ {
+  "fen": "1r3rk1/5pb1/p1n3p1/2p4p/q6P/1Q3P1N/P1PBB2R/2KR4 w - - 10 25",
+  "last_move": "a5a4",
+  "solution": [
+   "b3a4",
+   "g7b2",
+   "c1b1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P107"
+ },
+ {
+  "fen": "4q1k1/Q1Rb1Np1/7p/p2P2bP/1r6/1PN2P2/P7/6KR b - - 0 28",
+  "last_move": "g2f3",
+  "solution": [
+   "g5e3",
+   "g1g2",
+   "e3a7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P108"
+ },
+ {
+  "fen": "4rk2/1pR3b1/1n4p1/p3pr1p/Pp2R3/6Q1/1q1N1PP1/6K1 w - - 2 31",
+  "last_move": "f7f8",
+  "solution": [
+   "g3g6",
+   "e8e7",
+   "g6f5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P109"
+ },
+ {
+  "fen": "r3kb1r/pbpp1ppp/1p5n/4pP2/2PnP2q/2NP2PN/PP2B2P/R1BQK2R b KQkq - 0 9",
+  "last_move": "g2g3",
+  "solution": [
+   "h4h3",
+   "e2f1",
+   "h3g4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P110"
+ },
+ {
+  "fen": "4r1k1/pp3pp1/8/4qR2/8/P3B2Q/P1r4P/1R4K1 b - - 1 33",
+  "last_move": "f6f5",
+  "solution": [
+   "e5e3",
+   "h3e3",
+   "e8e3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 3,
+  "id": "P111"
+ },
+ {
+  "fen": "r1bq1k1r/p4ppp/n3pn2/1QbP4/8/2N1BP2/2P1N1PP/R3KB1R w KQ - 2 14",
+  "last_move": "e8f8",
+  "solution": [
+   "e3c5",
+   "a6c5",
+   "b5c5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P112"
+ },
+ {
+  "fen": "r1b3kr/pp5p/2p4Q/2bP4/PnBp1R2/3P4/1P4PP/R1B1q1K1 w - - 1 20",
+  "last_move": "e7e1",
+  "solution": [
+   "f4f1",
+   "e1f1",
+   "g1f1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P113"
+ },
+ {
+  "fen": "6R1/6k1/8/P4p2/2B3p1/1P3nP1/5PK1/4r3 b - - 6 59",
+  "last_move": "c8g8",
+  "solution": [
+   "g7h7",
+   "g8g4",
+   "f5g4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P114"
+ },
+ {
+  "fen": "6k1/1P1R4/6pp/5p2/1P3P2/P3B3/P5b1/7K w - - 0 39",
+  "last_move": "e4g2",
+  "solution": [
+   "h1g2",
+   "g6g5",
+   "b7b8q"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor",
+   "Promoção"
+  ],
+  "track": 3,
+  "id": "P115"
+ },
+ {
+  "fen": "8/5k1R/2p2p2/p1P1n2P/P7/8/6P1/r2B1K2 b - - 10 48",
+  "last_move": "h8h7",
+  "solution": [
+   "f7g8",
+   "h7a7",
+   "a1d1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P116"
+ },
+ {
+  "fen": "1r3knr/1pp2Bpp/p1nB1b2/5p2/8/1P2P2P/P1P1NPP1/RN2K2R b KQ - 2 15",
+  "last_move": "g3d6",
+  "solution": [
+   "f8f7",
+   "d6c7",
+   "b8c8",
+   "c2c3",
+   "c8c7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 3,
+  "id": "P117"
+ },
+ {
+  "fen": "3rk3/pp6/2p2rQ1/4p3/P3p2P/8/2q5/4K1R1 b - - 1 41",
+  "last_move": "g5g6",
+  "solution": [
+   "f6g6",
+   "a4a5",
+   "g6g1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 3,
+  "id": "P118"
+ },
+ {
+  "fen": "6K1/7P/3n2P1/8/1k1b4/8/8/8 w - - 5 65",
+  "last_move": "a1d4",
+  "solution": [
+   "g6g7",
+   "d6f5",
+   "h7h8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 3,
+  "id": "P119"
+ },
+ {
+  "fen": "6K1/7P/3n2P1/8/1k6/2b5/8/8 w - - 5 65",
+  "last_move": "a1c3",
+  "solution": [
+   "g6g7",
+   "d6f5",
+   "h7h8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 3,
+  "id": "P120"
+ },
+ {
+  "fen": "8/5Bp1/5p2/5P2/4P3/2K4p/5k2/8 b - - 1 63",
+  "last_move": "d2c3",
+  "solution": [
+   "h3h2",
+   "e4e5",
+   "h2h1q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P121"
+ },
+ {
+  "fen": "8/8/1p6/8/P2b3k/6pp/B7/7K b - - 1 56",
+  "last_move": "c4a2",
+  "solution": [
+   "g3g2",
+   "h1h2",
+   "g2g1q"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P122"
+ },
+ {
+  "fen": "8/8/R7/7k/5p1P/P4K2/8/8 w - - 1 66",
+  "last_move": "g5h5",
+  "solution": [
+   "f3f4",
+   "h5h4",
+   "a6h6"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P123"
+ },
+ {
+  "fen": "8/5p1k/5q1P/7b/8/PBQ1P3/1K6/8 w - - 1 45",
+  "last_move": "h8h7",
+  "solution": [
+   "c3f6",
+   "h5d1",
+   "f6g7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P124"
+ },
+ {
+  "fen": "8/8/1p6/P7/2Bb3k/6pp/8/7K b - - 0 56",
+  "last_move": "a4a5",
+  "solution": [
+   "g3g2",
+   "h1h2",
+   "g2g1q"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P125"
+ },
+ {
+  "fen": "R7/1k1P4/4p2p/4P1p1/p1P2r2/8/5r1P/3K4 w - - 0 57",
+  "last_move": "b2f2",
+  "solution": [
+   "d7d8q",
+   "f4d4",
+   "d8d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P126"
+ },
+ {
+  "fen": "5N1k/8/8/p7/2p4p/7P/3B1KR1/3q4 w - - 1 60",
+  "last_move": "g8h8",
+  "solution": [
+   "d2c3",
+   "d1d4",
+   "c3d4"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P127"
+ },
+ {
+  "fen": "8/1p6/p1k3pr/P1P5/2KP2P1/4Nr2/8/1R6 b - - 1 52",
+  "last_move": "d3c4",
+  "solution": [
+   "f3e3",
+   "d4d5",
+   "c6c7",
+   "d5d6",
+   "c7c8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P128"
+ },
+ {
+  "fen": "rn1qk1nr/4pp1p/p2p1b2/1p6/3pP3/1P3P2/P1PBBP2/RN1QK2R b Qkq - 1 12",
+  "last_move": "e3d2",
+  "solution": [
+   "d4d3",
+   "e2d3",
+   "f6a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P129"
+ },
+ {
+  "fen": "rn1qk1nr/4pp1p/p2p1b2/1p6/3pPB2/1P3P2/P1P1BP2/RN1QK2R b Qkq - 1 12",
+  "last_move": "e3f4",
+  "solution": [
+   "d4d3",
+   "e2d3",
+   "f6a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P130"
+ },
+ {
+  "fen": "8/p2r2pk/1pRN3p/4p3/5n2/P6P/1P3PP1/6K1 b - - 1 36",
+  "last_move": "f5d6",
+  "solution": [
+   "f4e2",
+   "g1f1",
+   "e2d4",
+   "c6c8",
+   "d7d6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P131"
+ },
+ {
+  "fen": "k7/3R3p/1p4p1/1P1N4/2Pb4/1K4nP/P7/7b w - - 9 37",
+  "last_move": "b7a8",
+  "solution": [
+   "d5c7",
+   "a8b8",
+   "c7a6",
+   "b8c8",
+   "d7d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P132"
+ },
+ {
+  "fen": "6k1/5n2/3PQ3/3q4/6p1/6K1/2B2P1P/8 b - - 5 59",
+  "last_move": "f6e6",
+  "solution": [
+   "d5f3",
+   "g3h4",
+   "f3h3"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P133"
+ },
+ {
+  "fen": "8/3r4/6Rp/4p3/p3B2k/P4K2/2P2PP1/1N6 w - - 12 48",
+  "last_move": "g5h4",
+  "solution": [
+   "g6g4",
+   "h4h5",
+   "e4g6"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P134"
+ },
+ {
+  "fen": "r2qkbnr/pb2pppp/1pp5/1B2P3/4p3/P6P/1PPPQPP1/R1B1K1NR b KQkq - 1 9",
+  "last_move": "f3e2",
+  "solution": [
+   "c6b5",
+   "e2b5",
+   "d8d7",
+   "b5d7",
+   "e8d7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P135"
+ },
+ {
+  "fen": "r2qkbnr/pb2pppp/1pp5/1B2P3/4p3/PQ5P/1PPP1PP1/R1B1K1NR b KQkq - 1 9",
+  "last_move": "f3b3",
+  "solution": [
+   "c6b5",
+   "b3b5",
+   "d8d7",
+   "b5d7",
+   "e8d7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P136"
+ },
+ {
+  "fen": "1k1r4/1p5R/pP3N2/8/5p2/1r6/6K1/8 b - - 4 45",
+  "last_move": "h3g2",
+  "solution": [
+   "d8d2",
+   "g2f1",
+   "b3b1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P137"
+ },
+ {
+  "fen": "8/6k1/8/1p5p/2pN1P2/1r2N1P1/3r4/5K2 b - - 1 59",
+  "last_move": "e2f1",
+  "solution": [
+   "b3b1",
+   "e3d1",
+   "b1d1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P138"
+ },
+ {
+  "fen": "3k4/2R3N1/8/2B5/5P1p/5K2/6p1/8 w - - 0 55",
+  "last_move": "g3g2",
+  "solution": [
+   "g7e6",
+   "d8e8",
+   "c7e7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P139"
+ },
+ {
+  "fen": "7k/5P2/4N3/4N3/1p5p/4K1P1/8/2r5 w - - 3 73",
+  "last_move": "g7h8",
+  "solution": [
+   "f7f8q",
+   "h8h7",
+   "f8g7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P140"
+ },
+ {
+  "fen": "8/1p1k4/pbp1b3/1q4B1/1P3QP1/P3P3/5N2/6K1 w - - 4 50",
+  "last_move": "c8d7",
+  "solution": [
+   "f4f6",
+   "b5g5",
+   "f6g5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P141"
+ },
+ {
+  "fen": "8/3n2pp/2k5/1r5P/K4P2/6P1/N7/R7 b - - 2 48",
+  "last_move": "b4a4",
+  "solution": [
+   "d7c5",
+   "a4a3",
+   "b5b3"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P142"
+ },
+ {
+  "fen": "8/5P2/4N2k/4N3/1p5p/4K1P1/8/2r5 w - - 3 73",
+  "last_move": "g7h6",
+  "solution": [
+   "f7f8q",
+   "h6h7",
+   "f8g7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Promoção"
+  ],
+  "track": 4,
+  "id": "P143"
+ },
+ {
+  "fen": "8/k1p5/1p1p1QPp/pP1Br3/3q1p2/2N5/5PP1/1RK5 b - - 5 44",
+  "last_move": "d2c1",
+  "solution": [
+   "d4c3",
+   "c1d1",
+   "e5e1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P144"
+ },
+ {
+  "fen": "3r4/pp2kr2/2p2N2/4p1Q1/P3p2P/8/2q5/4K1R1 w - - 14 41",
+  "last_move": "e8e7",
+  "solution": [
+   "g5e5",
+   "e7f8",
+   "g1g8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P145"
+ },
+ {
+  "fen": "4k3/2B1pp2/1pP2np1/1r6/6b1/P6p/K4PPP/R2R4 b - - 1 25",
+  "last_move": "b2a2",
+  "solution": [
+   "g4e6",
+   "d1d5",
+   "e6d5"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P146"
+ },
+ {
+  "fen": "6r1/k1N1b1n1/1r1p4/2pPp1pp/P1P1Pp2/1R5P/2P2PP1/1R4K1 w - - 0 31",
+  "last_move": "b8b6",
+  "solution": [
+   "b3b6",
+   "f4f3",
+   "b6b7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P147"
+ },
+ {
+  "fen": "rn1qkbnr/1b1p1ppp/p3p3/1p1NQ3/4P3/P3B3/1PP2PPP/R3KBNR b KQkq - 1 8",
+  "last_move": "d4e5",
+  "solution": [
+   "d7d6",
+   "e5g3",
+   "e6d5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P148"
+ },
+ {
+  "fen": "3rn3/1p5r/p2k3p/6p1/1PR3P1/2P5/P5K1/5R2 w - - 7 36",
+  "last_move": "c7d6",
+  "solution": [
+   "f1d1",
+   "d6e7",
+   "c4e4",
+   "e7f7",
+   "d1d8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P149"
+ },
+ {
+  "fen": "r1b1kb1r/2p1n1pp/pn1q1p2/1p1pp3/1PP5/P2PPN2/1B1N1PPP/R1Q1KB1R w KQkq - 1 10",
+  "last_move": "g8e7",
+  "solution": [
+   "c4c5",
+   "d6e6",
+   "c5b6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 4,
+  "id": "P150"
+ },
+ {
+  "fen": "r1b1k2r/pp1qb1pp/5n2/3p1p2/N7/P3Pp2/2PPBPPP/1RBQK2R w Kkq - 0 12",
+  "last_move": "d8d7",
+  "solution": [
+   "e2b5",
+   "e8g8",
+   "b5d7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P151"
+ },
+ {
+  "fen": "4Q3/2r4p/1k1p2p1/1r3p2/3qpP2/3nP1K1/3P3P/1R6 w - - 2 40",
+  "last_move": "c6b6",
+  "solution": [
+   "e8b5",
+   "b6a7",
+   "b5a5"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P152"
+ },
+ {
+  "fen": "r1b5/4n3/2k4P/5p2/1P2p3/4P3/5B2/qQKR2NR b - - 3 30",
+  "last_move": "b2b1",
+  "solution": [
+   "a1c3",
+   "b1c2",
+   "a8a1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P153"
+ },
+ {
+  "fen": "6k1/7p/6p1/6P1/2pr3P/6P1/2Q3q1/4K3 b - - 5 58",
+  "last_move": "e2e1",
+  "solution": [
+   "g2c2",
+   "g3g4",
+   "d4d1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P154"
+ },
+ {
+  "fen": "7k/1bp2p2/1p2pNp1/2r1P1Pp/1n5P/pP4B1/P3KP2/3R3R w - - 4 28",
+  "last_move": "g8h8",
+  "solution": [
+   "d1d8",
+   "h8g7",
+   "d8g8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P155"
+ },
+ {
+  "fen": "4Qr2/8/1p4pk/4R2p/2P1P2P/5PP1/4B3/4K1NR w K - 3 30",
+  "last_move": "h8f8",
+  "solution": [
+   "e8f8",
+   "h6h7",
+   "e5e7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P156"
+ },
+ {
+  "fen": "k4r2/1p6/p1p1N1q1/8/6Q1/8/PP6/4R1K1 b - - 9 45",
+  "last_move": "d4g4",
+  "solution": [
+   "g6g4",
+   "g1h2",
+   "f8h8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P157"
+ },
+ {
+  "fen": "r4rk1/pp2bppp/7B/2p1q3/3pb3/P2P4/1PP1B1PP/R2Q1RK1 w - - 0 16",
+  "last_move": "c6e4",
+  "solution": [
+   "h6f4",
+   "e5e6",
+   "d3e4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 4,
+  "id": "P158"
+ },
+ {
+  "fen": "2r1k3/4pp2/p1p1N1p1/4b3/1p6/5P1Q/qPP5/2KR4 w - - 3 29",
+  "last_move": "d7e8",
+  "solution": [
+   "e6g7",
+   "e5g7",
+   "h3c8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 4,
+  "id": "P159"
+ },
+ {
+  "fen": "rnbqk2r/pppp1ppp/8/4P3/4n2b/P5PP/1PPPP2R/RNBQKBN1 b Qkq - 2 6",
+  "last_move": "h1h2",
+  "solution": [
+   "h4g3",
+   "h2f2",
+   "g3f2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 4,
+  "id": "P160"
+ },
+ {
+  "fen": "1Q6/p1r2k2/4n1p1/5p2/8/P4NPP/q2p1P2/5RK1 b - - 1 37",
+  "last_move": "e1f1",
+  "solution": [
+   "a2c2",
+   "f3d2",
+   "c2d2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P161"
+ },
+ {
+  "fen": "r4kqQ/1b6/1p1N1p2/p2p1R2/P7/2P5/BP3PPK/8 w - - 0 38",
+  "last_move": "f7f6",
+  "solution": [
+   "h8f6",
+   "g8f7",
+   "f6f7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P162"
+ },
+ {
+  "fen": "5b2/1p1n4/6p1/p3p2k/Pp4q1/4Q1P1/2R5/7K w - - 3 44",
+  "last_move": "g5h5",
+  "solution": [
+   "c2h2",
+   "g4h3",
+   "g3g4",
+   "h5g4",
+   "e3h3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P163"
+ },
+ {
+  "fen": "8/7k/2q1P1p1/1N3p1n/1P4n1/3B2P1/8/4Q1K1 b - - 0 53",
+  "last_move": "b3b4",
+  "solution": [
+   "c6f3",
+   "d3f5",
+   "g6f5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P164"
+ },
+ {
+  "fen": "r2qk1nr/7p/p1n2p1B/1p2p3/3pP3/1P1B1P2/P1PNKP2/Q6R w kq - 0 19",
+  "last_move": "e7e5",
+  "solution": [
+   "h6g7",
+   "g8e7",
+   "g7h8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P165"
+ },
+ {
+  "fen": "rnb1kb1r/pp2ppp1/5n1p/q2p4/8/1BNP4/PPP2PPP/R1BQK1NR b KQkq - 2 7",
+  "last_move": "b1c3",
+  "solution": [
+   "d5d4",
+   "c1d2",
+   "d4c3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P166"
+ },
+ {
+  "fen": "4R3/5N1k/1p5p/8/3P4/5Rr1/P7/2K5 w - - 4 47",
+  "last_move": "g8h7",
+  "solution": [
+   "f3g3",
+   "b6b5",
+   "e8h8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P167"
+ },
+ {
+  "fen": "6k1/4pp2/8/3n3p/3b4/7r/6K1/4B3 b - - 3 48",
+  "last_move": "g1g2",
+  "solution": [
+   "d5f4",
+   "g2f1",
+   "h3h1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P168"
+ },
+ {
+  "fen": "6k1/6p1/ppQ4p/4q2P/2Pp2p1/3P4/PP1KBr2/R7 b - - 1 31",
+  "last_move": "f1e2",
+  "solution": [
+   "e5e2",
+   "d2c1",
+   "f2f1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P169"
+ },
+ {
+  "fen": "7k/pp3R2/1q2r1np/8/2r1p1Q1/P1R4P/1P4P1/7K w - - 2 34",
+  "last_move": "e7g6",
+  "solution": [
+   "c3c4",
+   "h8g8",
+   "c4c7",
+   "b6c7",
+   "f7c7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P170"
+ },
+ {
+  "fen": "3B4/3k1q1Q/r2Np3/p5N1/PpPb4/1P6/4KPb1/8 w - - 2 34",
+  "last_move": "e8f7",
+  "solution": [
+   "h7f7",
+   "d7c6",
+   "f7c7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P171"
+ },
+ {
+  "fen": "3B4/3kq2Q/r2Np3/p5N1/PpPb4/1P6/4KPb1/8 w - - 2 34",
+  "last_move": "e8e7",
+  "solution": [
+   "h7e7",
+   "d7c6",
+   "e7c7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P172"
+ },
+ {
+  "fen": "r2q2kr/ppnbb3/2p1pBp1/3pP1N1/2P5/P6P/1PQ2PP1/RN2K2R w KQ - 5 19",
+  "last_move": "f7g8",
+  "solution": [
+   "c2g6",
+   "g8f8",
+   "g6f7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P173"
+ },
+ {
+  "fen": "r2qk2r/ppnbb3/2p1pBp1/3pP1N1/2P5/P6P/1PQ2PP1/RN2K2R w KQ - 5 19",
+  "last_move": "f7e8",
+  "solution": [
+   "c2g6",
+   "e8f8",
+   "g6f7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P174"
+ },
+ {
+  "fen": "5nk1/5rq1/pN1p3p/1p1Q2p1/1P2p3/P7/6PP/5RK1 w - - 0 33",
+  "last_move": "g6g5",
+  "solution": [
+   "b6c8",
+   "f8e6",
+   "d5e6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P175"
+ },
+ {
+  "fen": "r2kr3/ppp5/3p1pNR/8/3P2N1/5KP1/PPq5/1R6 b - - 3 31",
+  "last_move": "e3f3",
+  "solution": [
+   "c2e2",
+   "f3f4",
+   "e2e4"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P176"
+ },
+ {
+  "fen": "5r1k/4N1b1/1p6/4n3/5r1p/8/PP2Q3/1K1R4 w - - 4 35",
+  "last_move": "g8h8",
+  "solution": [
+   "e2h5",
+   "g7h6",
+   "h5h6"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P177"
+ },
+ {
+  "fen": "r7/1ppb2p1/p3k1N1/2b2p1P/P1P1pP2/1PKnn1P1/3B4/RR6 b - - 1 27",
+  "last_move": "c2c3",
+  "solution": [
+   "c5b4",
+   "c3d4",
+   "e3c2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P178"
+ },
+ {
+  "fen": "rnbq1rk1/1p3pp1/2pb4/3p3p/p2PP3/P1N1P2P/1PPBBKPn/R2Q2NR b - - 2 14",
+  "last_move": "f1f2",
+  "solution": [
+   "d8h4",
+   "g2g3",
+   "h4g3"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P179"
+ },
+ {
+  "fen": "4k2r/1rp3p1/4q3/2P1P3/K1Q4P/6n1/PP4N1/3RR3 b - - 2 31",
+  "last_move": "b3a4",
+  "solution": [
+   "e6c4",
+   "b2b4",
+   "c4a2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P180"
+ },
+ {
+  "fen": "r3k2r/1b1p1p2/p3pPp1/8/B1P3Rp/P1PPb2P/4KP2/R2Q3q b kq - 1 24",
+  "last_move": "d2e2",
+  "solution": [
+   "h1f3",
+   "e2e1",
+   "f3f2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P181"
+ },
+ {
+  "fen": "B4b2/3k2p1/b1p2p2/p7/3q1P1p/1QRn4/PP2K1PP/7R b - - 2 27",
+  "last_move": "e1e2",
+  "solution": [
+   "d3f4",
+   "e2f3",
+   "a6e2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P182"
+ },
+ {
+  "fen": "r1bq1b2/pppk1p1p/n7/5prP/3P4/2N2N2/PP2QP2/R3K2R w KQ - 2 16",
+  "last_move": "e8d7",
+  "solution": [
+   "f3e5",
+   "d7e8",
+   "e5c6",
+   "f8e7",
+   "c6d8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P183"
+ },
+ {
+  "fen": "r3kbnr/1ppn1Np1/p3b1Pp/3p4/8/1P2P3/P1PP1q1P/RNBK1B1R b kq - 1 13",
+  "last_move": "e1d1",
+  "solution": [
+   "e6g4",
+   "f1e2",
+   "f2e2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P184"
+ },
+ {
+  "fen": "rnbqk2r/1p4b1/p5np/1N3pPQ/2BPp3/P3P3/1P3B2/R3K1NR w KQkq - 2 19",
+  "last_move": "e7g6",
+  "solution": [
+   "h5g6",
+   "e8d7",
+   "g6e6"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P185"
+ },
+ {
+  "fen": "r1b1k2r/1pp2pp1/p3p3/2b2n1p/P4P1q/1N1P2NP/1PPB2P1/R2QKB1R b KQkq - 2 14",
+  "last_move": "e4g3",
+  "solution": [
+   "h4g3",
+   "e1e2",
+   "g3f2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P186"
+ },
+ {
+  "fen": "4r3/3R4/2R1q1k1/p7/P4BP1/1P1N4/1KP5/8 w - - 3 54",
+  "last_move": "e2e6",
+  "solution": [
+   "d3e5",
+   "g6f6",
+   "d7f7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P187"
+ },
+ {
+  "fen": "r3k2r/p5pp/2p2q2/1pQbb3/8/K3B3/PP3PpP/4R1R1 b kq - 3 30",
+  "last_move": "b3a3",
+  "solution": [
+   "e5b2",
+   "a3b4",
+   "a7a5"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P188"
+ },
+ {
+  "fen": "1n3r1k/1pp2pp1/r2q3n/p2p2B1/2PP2bP/6P1/PP1Q1PB1/R3R1K1 w - - 3 20",
+  "last_move": "d8d6",
+  "solution": [
+   "g5e7",
+   "d6d7",
+   "e7f8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 5,
+  "id": "P189"
+ },
+ {
+  "fen": "3r2n1/p3bkp1/Q1B1ppp1/8/8/Pq2N2P/3r1P1P/4K3 b - - 1 22",
+  "last_move": "e2e1",
+  "solution": [
+   "b3b1",
+   "e3d1",
+   "b1d1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P190"
+ },
+ {
+  "fen": "r1b2r2/1pp1k1Np/p1n1p1p1/q1P5/2nP4/2P2Q2/P2B3P/1R2K2R w - - 4 23",
+  "last_move": "f7e7",
+  "solution": [
+   "d2g5",
+   "e7d7",
+   "d4d5",
+   "a5c3",
+   "f3c3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P191"
+ },
+ {
+  "fen": "rn1r2k1/1pqbbppp/4p3/p1P5/4Q3/2PBPN1P/PP3PP1/R1B1K2R w KQ - 2 13",
+  "last_move": "f8d8",
+  "solution": [
+   "e4h7",
+   "g8f8",
+   "h7h8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P192"
+ },
+ {
+  "fen": "rnr3k1/1pqbbppp/4p3/p1P5/4Q3/2PBPN1P/PP3PP1/R1B1K2R w KQ - 2 13",
+  "last_move": "f8c8",
+  "solution": [
+   "e4h7",
+   "g8f8",
+   "h7h8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P193"
+ },
+ {
+  "fen": "4k2r/p4p1n/4b1pp/b3p3/4PPPq/B2P1N2/2r1nNB1/R2Q1RK1 w k - 4 21",
+  "last_move": "d4e2",
+  "solution": [
+   "d1e2",
+   "c2e2",
+   "f3h4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P194"
+ },
+ {
+  "fen": "2rq1r1k/pp2bp2/4bnR1/3pQ2p/3PP2P/2N1BP2/PP2B3/1K1R4 w - - 1 21",
+  "last_move": "g8h8",
+  "solution": [
+   "g6h6",
+   "h8g8",
+   "e5g5"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 5,
+  "id": "P195"
+ },
+ {
+  "fen": "r1b1r1k1/5qbp/p5p1/1p5n/2nN4/PQNB1P2/1P3BPP/1K1R3R b - - 2 20",
+  "last_move": "d5c3",
+  "solution": [
+   "g7d4",
+   "f2d4",
+   "c4d2",
+   "d1d2",
+   "f7b3"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 5,
+  "id": "P196"
+ },
+ {
+  "fen": "4rb2/1pR5/1n4p1/p3pk1p/Pp2Nr2/3Q4/1q3PP1/4R1K1 w - - 8 34",
+  "last_move": "f6f5",
+  "solution": [
+   "c7f7",
+   "f5e6",
+   "e4g5"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 5,
+  "id": "P197"
+ },
+ {
+  "fen": "r2q1rk1/pppb1pbp/3p2p1/3N2B1/2PQ2n1/7P/PP2PPB1/R3K1R1 w Q - 1 14",
+  "last_move": "f6g4",
+  "solution": [
+   "d4g7",
+   "g8g7",
+   "g5d8",
+   "f8d8",
+   "h3g4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 5,
+  "id": "P198"
+ },
+ {
+  "fen": "2r3k1/p4p2/3qb1p1/Q2n3p/P2PBP1P/1r4P1/1B1RRK2/8 b - - 8 36",
+  "last_move": "h1e4",
+  "solution": [
+   "d5f4",
+   "a5e5",
+   "d6e5",
+   "d4e5",
+   "f4e2"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 5,
+  "id": "P199"
+ },
+ {
+  "fen": "4k3/2P1pp2/1p4p1/3nr3/8/P1K5/5PpP/3R4 w - - 1 31",
+  "last_move": "f6d5",
+  "solution": [
+   "d1d5",
+   "e5d5",
+   "c7c8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Promoção"
+  ],
+  "track": 5,
+  "id": "P200"
+ },
+ {
+  "fen": "2R5/2P2rk1/n5pp/8/8/6P1/5PBK/8 w - - 1 51",
+  "last_move": "f8f7",
+  "solution": [
+   "c8g8",
+   "g7g8",
+   "c7c8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Promoção"
+  ],
+  "track": 6,
+  "id": "P201"
+ },
+ {
+  "fen": "4k2r/p4p1n/6pp/b3p3/3nPPbq/B2P1N2/2r2NB1/R2Q1RK1 w k - 0 21",
+  "last_move": "e6g4",
+  "solution": [
+   "d1c2",
+   "d4c2",
+   "f3h4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P202"
+ },
+ {
+  "fen": "2brkbnr/p4ppp/2p1p3/1qp5/2NPpB2/8/PPP1BPPP/R2Q1K1R w k - 8 12",
+  "last_move": "a5b5",
+  "solution": [
+   "c4d6",
+   "f8d6",
+   "e2b5"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Garfo (duplo ataque)"
+  ],
+  "track": 6,
+  "id": "P203"
+ },
+ {
+  "fen": "4q3/5r2/3B2kp/r3p1p1/1pQn4/3P4/3N2R1/4R1K1 w - - 2 42",
+  "last_move": "c6d4",
+  "solution": [
+   "c4d4",
+   "e5d4",
+   "e1e8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P204"
+ },
+ {
+  "fen": "r3kb1r/1bp2ppp/p1n1p2n/4P3/Qp3P1q/2pP1B2/PP2N1PP/RNB1K2R w KQkq - 2 12",
+  "last_move": "d8h4",
+  "solution": [
+   "g2g3",
+   "h4d8",
+   "f3c6",
+   "b7c6",
+   "a4c6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P205"
+ },
+ {
+  "fen": "3Rrk2/5p1p/2P4P/3P4/8/p4PK1/3r4/8 w - - 2 57",
+  "last_move": "e4e8",
+  "solution": [
+   "c6c7",
+   "d2d5",
+   "d8e8",
+   "f8e8",
+   "c7c8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Promoção"
+  ],
+  "track": 6,
+  "id": "P206"
+ },
+ {
+  "fen": "8/3B3k/1p2p2p/1P6/5pq1/8/5P1K/8 b - - 3 46",
+  "last_move": "g2h2",
+  "solution": [
+   "f4f3",
+   "d7c6",
+   "g4g2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 6,
+  "id": "P207"
+ },
+ {
+  "fen": "6k1/8/1p6/1p6/1Pn5/PKP3r1/8/8 b - - 10 69",
+  "last_move": "c2b3",
+  "solution": [
+   "g3g2",
+   "a3a4",
+   "g2b2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 6,
+  "id": "P208"
+ },
+ {
+  "fen": "r2qkbnr/pb2pppp/1pp5/1B2P2Q/4p3/P6P/1PPP1PP1/R1B1K1NR b KQkq - 1 9",
+  "last_move": "f3h5",
+  "solution": [
+   "g7g6",
+   "h5e2",
+   "c6b5",
+   "e2b5",
+   "d8d7"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P209"
+ },
+ {
+  "fen": "4R3/1kp5/1p1p4/1P6/pN5p/5p2/5PP1/3K4 w - - 2 54",
+  "last_move": "a7b7",
+  "solution": [
+   "b4c6",
+   "a4a3",
+   "e8b8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 6,
+  "id": "P210"
+ },
+ {
+  "fen": "2b5/p2pR3/2pP1k2/7B/2p2P2/7N/PP5P/3K4 w - - 0 36",
+  "last_move": "c5c4",
+  "solution": [
+   "h3g5",
+   "c4c3",
+   "e7f7"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 6,
+  "id": "P211"
+ },
+ {
+  "fen": "1r2k2r/6p1/1p6/p3p2p/5p2/1PP1P1q1/P4NP1/2R2RK1 b - - 5 33",
+  "last_move": "h2g1",
+  "solution": [
+   "f4f3",
+   "a2a3",
+   "g3g2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P212"
+ },
+ {
+  "fen": "r1bk3r/8/1p6/2p3P1/pPPb1Pp1/P2P4/5P2/RN3RK1 b - b3 0 31",
+  "last_move": "b2b4",
+  "solution": [
+   "c8b7",
+   "f1e1",
+   "h8h1"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P213"
+ },
+ {
+  "fen": "r1b1k2r/1ppp1ppp/p1nq1n2/3Np3/2P1P3/3PPN2/PP4PP/R2QKB1R w KQkq - 4 9",
+  "last_move": "e7d6",
+  "solution": [
+   "c4c5",
+   "d6c5",
+   "d5c7",
+   "e8d8",
+   "c7a8"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P214"
+ },
+ {
+  "fen": "1R6/3Nkp2/r3p2p/4P1p1/4B1P1/7P/5BK1/8 w - - 11 45",
+  "last_move": "d8e7",
+  "solution": [
+   "d7f6",
+   "h6h5",
+   "b8e8"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2"
+  ],
+  "track": 6,
+  "id": "P215"
+ },
+ {
+  "fen": "r3k1nr/1ppb1p1p/8/5pP1/8/pPP1qBNP/P3N3/1K3R1R b kq - 1 27",
+  "last_move": "c1b1",
+  "solution": [
+   "e3d2",
+   "b3b4",
+   "d2b2"
+  ],
+  "mate_in": 2,
+  "themes": [
+   "Mate em 2",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P216"
+ },
+ {
+  "fen": "1r1r1k2/p4ppp/qp3P2/2p1PP2/2b4b/B1Q4P/P5BK/1R3R2 w - - 0 30",
+  "last_move": "e6c4",
+  "solution": [
+   "f1f4",
+   "d8d3",
+   "a3c5",
+   "f8g8",
+   "c3c4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Garfo (duplo ataque)"
+  ],
+  "track": 6,
+  "id": "P217"
+ },
+ {
+  "fen": "1k6/2q5/1r4p1/Q3N3/P6P/6K1/5P2/8 w - - 1 61",
+  "last_move": "a7b8",
+  "solution": [
+   "a5b6",
+   "c7b6",
+   "e5d7",
+   "b8a7",
+   "d7b6"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Garfo (duplo ataque)"
+  ],
+  "track": 6,
+  "id": "P218"
+ },
+ {
+  "fen": "r7/p1p2p1p/p2p3P/3P1k2/3R2R1/2P2PK1/8/r7 w - - 1 44",
+  "last_move": "g6f5",
+  "solution": [
+   "d4f4",
+   "f5e5",
+   "g4g5",
+   "f7f5",
+   "f4f5"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P219"
+ },
+ {
+  "fen": "5k2/5P2/8/4N3/1p3N1p/4K1P1/8/2r5 w - - 1 72",
+  "last_move": "g8f8",
+  "solution": [
+   "f4g6",
+   "f8g7",
+   "f7f8q",
+   "g7h7",
+   "f8h8"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Promoção"
+  ],
+  "track": 6,
+  "id": "P220"
+ },
+ {
+  "fen": "2R5/3r2k1/8/P4p2/2B3p1/1P3nP1/5P2/7K b - - 2 57",
+  "last_move": "g1h1",
+  "solution": [
+   "d7d1",
+   "c4f1",
+   "d1f1",
+   "h1g2",
+   "f1g1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P221"
+ },
+ {
+  "fen": "rn3r1k/ppb4B/2p5/6p1/1P1ppP1R/8/PBPP1P2/R3K1N1 w Q - 1 25",
+  "last_move": "g8h8",
+  "solution": [
+   "b2d4",
+   "c7e5",
+   "d4e5",
+   "f8f6",
+   "e5f6"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P222"
+ },
+ {
+  "fen": "8/1p2kr2/2p5/1P1p4/3b4/2PPn3/1P6/6KR b - - 1 57",
+  "last_move": "f2g1",
+  "solution": [
+   "f7f1",
+   "g1h2",
+   "d4e5",
+   "h2h3",
+   "f1h1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P223"
+ },
+ {
+  "fen": "8/1pk5/2p3p1/4n2p/4K1B1/1P4P1/1b6/5r2 b - - 1 49",
+  "last_move": "e6g4",
+  "solution": [
+   "f1e1",
+   "g4e2",
+   "e1e2",
+   "e4f4",
+   "b2c1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P224"
+ },
+ {
+  "fen": "1R6/1PB1p3/8/2k5/2n3bp/4r3/K7/8 b - - 3 51",
+  "last_move": "b3a2",
+  "solution": [
+   "e3a3",
+   "a2b1",
+   "g4f5",
+   "b1c1",
+   "a3a1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P225"
+ },
+ {
+  "fen": "8/1pk5/2p3p1/4n2p/2B1K3/1P4P1/1b6/5r2 b - - 1 49",
+  "last_move": "e6c4",
+  "solution": [
+   "f1e1",
+   "c4e2",
+   "e1e2",
+   "e4f4",
+   "b2c1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P226"
+ },
+ {
+  "fen": "r2q1rk1/1bp1bnpp/np2p3/3p1p2/3P3P/2P1PN2/1PQNBPP1/R1B1K2R b KQ - 1 12",
+  "last_move": "d1c2",
+  "solution": [
+   "a6b4",
+   "c3b4",
+   "a8a1"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Combinação"
+  ],
+  "track": 6,
+  "id": "P227"
+ },
+ {
+  "fen": "4k3/4p1bp/2n3p1/1QpqN1B1/p3nr2/P7/1RP3P1/7K w - - 0 25",
+  "last_move": "f8f4",
+  "solution": [
+   "b5c6",
+   "d5c6",
+   "b2b8",
+   "c6c8",
+   "b8c8"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P228"
+ },
+ {
+  "fen": "r1b1k2r/1p1p1ppp/pq2p2n/4n3/1bPNP2P/2N3P1/PP3P2/R1BQKB1R b KQkq - 4 12",
+  "last_move": "a4c3",
+  "solution": [
+   "b6d4",
+   "d1d4",
+   "e5f3",
+   "e1d1",
+   "f3d4"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Garfo (duplo ataque)"
+  ],
+  "track": 6,
+  "id": "P229"
+ },
+ {
+  "fen": "2rq1b1r/p2n1k1p/bp6/n2pP1Q1/7P/2B3P1/PPP2PB1/R3K2R w KQ - 3 19",
+  "last_move": "e7f7",
+  "solution": [
+   "g2d5",
+   "f7e8",
+   "g5h5",
+   "e8e7",
+   "h5f7"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P230"
+ },
+ {
+  "fen": "6k1/Q1Rb2p1/7p/p2Pq1NP/1r6/1PN2pP1/P6K/7R b - - 0 30",
+  "last_move": "g2g3",
+  "solution": [
+   "b4h4",
+   "g5h3",
+   "h4h3",
+   "h2g1",
+   "e5e1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P231"
+ },
+ {
+  "fen": "2rq1b1r/p2n1k1p/bp6/n2pP3/6QP/2B3P1/PPP2PB1/R3K2R w KQ - 1 18",
+  "last_move": "e6f7",
+  "solution": [
+   "g2d5",
+   "f7e8",
+   "g4h5",
+   "e8e7",
+   "h5f7"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P232"
+ },
+ {
+  "fen": "r6k/4R3/8/p4R2/P4B2/1P1N2P1/2P3q1/2K5 w - - 3 49",
+  "last_move": "g7h8",
+  "solution": [
+   "f4e5",
+   "h8g8",
+   "e7g7",
+   "g8h8",
+   "f5h5"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P233"
+ },
+ {
+  "fen": "2r3k1/5ppp/p2q4/p5r1/Q4P2/P1P4P/7K/1R3R2 b - - 0 29",
+  "last_move": "f2f4",
+  "solution": [
+   "d6d2",
+   "f1f2",
+   "d2f2",
+   "h2h1",
+   "f2g2"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P234"
+ },
+ {
+  "fen": "5k2/p5q1/5b1Q/1rp5/2P1B3/NN1p2P1/P6K/5R2 w - - 15 38",
+  "last_move": "e7g7",
+  "solution": [
+   "f1f6",
+   "f8g8",
+   "e4d5",
+   "g7f7",
+   "d5f7"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3"
+  ],
+  "track": 6,
+  "id": "P235"
+ },
+ {
+  "fen": "R7/1k1P4/1B2p2p/4P1p1/p1P1r3/8/7P/1r1K4 w - - 13 56",
+  "last_move": "b2b1",
+  "solution": [
+   "d1c2",
+   "e4e1",
+   "b6e3",
+   "b7a8",
+   "d7d8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Promoção"
+  ],
+  "track": 6,
+  "id": "P236"
+ },
+ {
+  "fen": "R7/1k1P4/4p2p/4P1p1/p1P2r2/8/5B1P/1r1K4 w - - 15 57",
+  "last_move": "b2b1",
+  "solution": [
+   "d1c2",
+   "f4f2",
+   "c2b1",
+   "b7a8",
+   "d7d8q"
+  ],
+  "mate_in": null,
+  "themes": [
+   "Sacrifício",
+   "Promoção"
+  ],
+  "track": 6,
+  "id": "P237"
+ },
+ {
+  "fen": "r1bk3r/8/1p6/2p3Pp/p1Pb1Pq1/P2P4/1P3PQ1/RN3RK1 b - - 3 30",
+  "last_move": "f3g2",
+  "solution": [
+   "c8b7",
+   "g2g4",
+   "h5g4",
+   "b2b3",
+   "h8h1"
+  ],
+  "mate_in": 3,
+  "themes": [
+   "Mate em 3",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P238"
+ },
+ {
+  "fen": "2b4r/7p/pp1p3k/2pBr3/2P2R2/3P3P/PP6/3K2R1 w - - 3 32",
+  "last_move": "e7e5",
+  "solution": [
+   "f4f6",
+   "h6h5",
+   "d5f7",
+   "h5h4",
+   "f6h6",
+   "e5h5",
+   "h6h5"
+  ],
+  "mate_in": 4,
+  "themes": [
+   "Mate em 4"
+  ],
+  "track": 6,
+  "id": "P239"
+ },
+ {
+  "fen": "r1b1r1k1/2q1pp2/1p3Bp1/p2p4/P2n4/2P4P/BP3PP1/R1Q1R1K1 w - - 0 23",
+  "last_move": "e6d4",
+  "solution": [
+   "c1h6",
+   "d4e2",
+   "e1e2",
+   "c7h2",
+   "g1h2",
+   "d5d4",
+   "h6h8"
+  ],
+  "mate_in": 4,
+  "themes": [
+   "Mate em 4",
+   "Mate no corredor"
+  ],
+  "track": 6,
+  "id": "P240"
  }
 ]
