@@ -152,9 +152,8 @@ def detect_themes(start: chess.Board, line: list[str], mate_in: int | None) -> l
         if back_rank and piece and piece.piece_type in (chess.ROOK, chess.QUEEN):
             themes.append("Mate no corredor")
         if piece and piece.piece_type == chess.KNIGHT and all(
-            final.piece_at(sq) is not None and final.piece_at(sq).color != user
+            (q := final.piece_at(sq)) is not None and q.color != user
             for sq in chess.SquareSet(chess.BB_KING_ATTACKS[king])
-            if not final.is_attacked_by(user, sq)
         ):
             themes.append("Mate sufocado")
     if is_sacrifice(board, first):
@@ -221,6 +220,8 @@ def difficulty_score(p: dict) -> float:
 
 def select_by_track(puzzles: list[dict], per_track: int, seed: int) -> list[dict]:
     """Trilha 1: mate em 1 e peça pendurada; trilhas 2–6: quantis de dificuldade."""
+    for p in puzzles:  # recalcula os temas com a versão atual do detector
+        p["themes"] = detect_themes(chess.Board(p["fen"]), p["solution"], p.get("mate_in"))
     easy = [p for p in puzzles if p.get("mate_in") == 1 or "Peça pendurada" in p["themes"]]
     rest = [p for p in puzzles if p not in easy]
     rng = random.Random(seed)
@@ -244,6 +245,17 @@ def select_by_track(puzzles: list[dict], per_track: int, seed: int) -> list[dict
     return selected
 
 
+def alternatives(engine, board: chess.Board, depth: int = 10, n: int = 4):
+    """2º a n-ésimo melhores lances (erros plausíveis) com suas avaliações."""
+    infos = engine.analyse(board, chess.engine.Limit(depth=depth), multipv=n)
+    pov = board.turn
+    return [
+        (info["pv"][0], score_to_cp(info["score"].pov(pov)))
+        for info in infos[1:]
+        if info.get("pv")
+    ]
+
+
 def play_and_scan(args) -> list[dict]:
     game_idx, seed = args
     rng = random.Random(seed)
@@ -252,8 +264,8 @@ def play_and_scan(args) -> list[dict]:
     with chess.engine.SimpleEngine.popen_uci(path) as player, chess.engine.SimpleEngine.popen_uci(
         path
     ) as analyst:
-        skill = rng.randint(0, 4)
-        blunder_rate = rng.choice([0.0, 0.05, 0.10, 0.15])
+        skill = rng.randint(0, 8)
+        blunder_rate = rng.choice([0.0, 0.03, 0.06])
         player.configure({"Skill Level": skill})
         board = chess.Board()
         for _ in range(rng.randint(2, 6)):  # aberturas variadas
@@ -261,6 +273,22 @@ def play_and_scan(args) -> list[dict]:
             if board.is_game_over():
                 return found
         prev_eval_opp = None  # avaliação da posição anterior, POV de quem jogou
+
+        def record(position: chess.Board, built) -> None:
+            line, mate_in = built
+            themes = detect_themes(position, line, mate_in)
+            found.append(
+                {
+                    "fen": position.fen(),
+                    "last_move": position.peek().uci(),
+                    "solution": line,
+                    "mate_in": mate_in,
+                    "themes": themes,
+                    "track": difficulty_track(position, line, mate_in, themes),
+                    "source_game": game_idx,
+                }
+            )
+
         while not board.is_game_over() and board.ply() < 160:
             infos = top2(analyst, board, SCAN_DEPTH)
             if not infos:
@@ -275,19 +303,24 @@ def play_and_scan(args) -> list[dict]:
             ):
                 built = build_solution(analyst, board)
                 if built:
-                    line, mate_in = built
-                    themes = detect_themes(board, line, mate_in)
-                    found.append(
-                        {
-                            "fen": board.fen(),
-                            "last_move": board.peek().uci(),
-                            "solution": line,
-                            "mate_in": mate_in,
-                            "themes": themes,
-                            "track": difficulty_track(board, line, mate_in, themes),
-                            "source_game": game_idx,
-                        }
-                    )
+                    record(board, built)
+            # Ramificações: erros plausíveis do lado a jogar (2º a 4º lances
+            # da engine) costumam criar táticas mais sutis que os lances ao acaso.
+            for alt, alt_cp in alternatives(analyst, board):
+                if best_cp - alt_cp < MIN_GAIN_CP // 2:
+                    continue
+                board.push(alt)
+                cands = top2(analyst, board, SCAN_DEPTH)
+                if (
+                    cands
+                    and cands[0][1] - (-best_cp) >= MIN_GAIN_CP
+                    and cands[0][1] >= MIN_FINAL_CP
+                    and unique(cands[0][1], cands[1][1] if len(cands) > 1 else None)
+                ):
+                    built = build_solution(analyst, board)
+                    if built:
+                        record(board, built)
+                board.pop()
             # Na próxima iteração, -prev_eval_opp é a avaliação antes do lance
             # do oponente, do POV de quem vai jogar.
             prev_eval_opp = best_cp
