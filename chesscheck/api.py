@@ -198,9 +198,34 @@ def coach(body: CoachIn) -> dict:
     board = _board(body.fen_before)
     _move(board, body.move_played)
     try:
-        return explain(CoachRequest(**body.model_dump()))
+        out = explain(CoachRequest(**body.model_dump()))
     except CoachError as e:
         raise HTTPException(503, str(e)) from e
+    if "lines" not in out:  # Coach Claude: anexa a linha da engine para o tabuleiro
+        from .coach_offline import line_dict, parse_moves
+
+        start = _board(body.fen_before)
+        pv = parse_moves(start, body.pv_line)
+        out["lines"] = [ln for ln in [line_dict(start, pv, 8, "Linha da engine")] if ln]
+    return out
+
+
+class LineIn(BaseModel):
+    fen: str
+    moves: list[str] = []
+
+
+@app.post("/api/line")
+def line(body: LineIn) -> dict:
+    """Aplica lances (UCI ou SAN) a uma posição: usado para explorar variantes."""
+    board = _board(body.fen)
+    out = []
+    for m in body.moves:
+        mv = _move(board, m)
+        san = board.san(mv)
+        board.push(mv)
+        out.append({"san": san, "uci": mv.uci(), "fen": board.fen()})
+    return {"moves": out, "state": game_state(board).to_dict()}
 
 
 @app.get("/api/curriculum")

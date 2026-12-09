@@ -167,3 +167,34 @@ def test_api_exercises_hide_solution():
     assert len(data["drills"]) == len(exercises.DRILLS)
     for p in data["puzzles"]:
         assert "solution" not in p
+
+
+def test_api_line_variation():
+    client = TestClient(app)
+    start = chess.STARTING_FEN
+    r = client.post("/api/line", json={"fen": start, "moves": ["e2e4", "e5", "g1f3"]})
+    assert r.status_code == 200
+    body = r.json()
+    assert [m["san"] for m in body["moves"]] == ["e4", "e5", "Nf3"]
+    assert body["moves"][-1]["fen"].startswith("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2")
+    assert body["state"]["turn"] == "black" and len(body["state"]["legal_moves"]) > 0
+    assert client.post("/api/line", json={"fen": start, "moves": ["e2e5"]}).status_code == 422
+
+
+@needs_engine
+def test_coach_returns_playable_lines():
+    client = TestClient(app)
+    # 3.Bc4 Nd4?! 4.Nxe5? — o Coach deve devolver a linha do lance e a melhor linha.
+    fen = "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+    r = client.post("/api/coach", json={
+        "user_rating": 1200, "fen_before": fen, "move_played": "Nxe5", "classification": "Mistake",
+        "eval_before": 50, "eval_after": -150, "best_engine_move": "Nxd4", "pv_line": ["f3d4", "e5d4"]})
+    assert r.status_code == 200
+    lines = r.json()["lines"]
+    assert lines and lines[0]["moves"][0]["san"] == "Nxe5"
+    assert any(ln["moves"][0]["san"] == "Nxd4" for ln in lines)
+    for ln in lines:
+        b = chess.Board(ln["start_fen"])
+        for m in ln["moves"]:
+            b.push_uci(m["uci"])
+            assert b.fen() == m["fen"]

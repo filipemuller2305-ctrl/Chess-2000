@@ -84,7 +84,7 @@
               <label>Força da IA: <b id="play-strength-label">1200</b>
                 <input id="play-strength" type="range" min="400" max="3200" step="50" value="1200">
               </label>
-              <label class="check"><input id="play-feedback" type="checkbox" checked> Classificar meus lances durante a partida</label>
+              <label class="check"><input id="play-feedback" type="checkbox" checked> Mostrar a classificação dos meus lances durante a partida (o Coach explica no final)</label>
               <details class="more">
                 <summary>Começar de uma posição (FEN)</summary>
                 <input id="play-fen" type="text" placeholder="em branco = posição inicial" spellcheck="false">
@@ -94,7 +94,6 @@
           </details>
           <p id="play-status" class="status-pill" hidden></p>
           <div id="play-feedback-box" class="card" hidden></div>
-          <div id="coach-play" class="card coach" hidden></div>
           <div class="card">
             <h3>Lances</h3>
             <div id="play-moves" class="movelist"></div>
@@ -149,6 +148,7 @@
     <!-- ======================================================= ANÁLISE == -->
     <section id="analysis" class="panel">
       <div class="card input-card">
+        <p class="muted small hint-line">Dica: mova as peças no tabuleiro para explorar variantes · botão direito arrastando desenha setas · clique esquerdo apaga.</p>
         <textarea id="pgn" placeholder="Cole aqui o PGN da partida (ou termine uma partida na aba Jogar e clique em Analisar)..." spellcheck="false"></textarea>
         <div class="controls">
           <div class="seg" role="radiogroup" aria-label="Eu joguei de">
@@ -179,6 +179,7 @@
             </div>
           </div>
           <div class="side">
+            <div id="variation" class="card variation" hidden></div>
             <div id="moveinfo" class="card"></div>
             <div id="coachbox" class="card coach" hidden></div>
             <div id="moves" class="moves card"></div>

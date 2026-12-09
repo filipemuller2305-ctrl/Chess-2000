@@ -9,6 +9,7 @@
   --board: min(520px, 94vw, calc(100vh - 210px));
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
 h2, h3, h4 { margin: 0 0 6px; line-height: 1.25; }
@@ -107,6 +108,8 @@ details.card[open] > summary { margin-bottom: 10px; }
 
 .board { width: var(--board); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
   border-radius: 6px; overflow: hidden; container-type: inline-size; box-shadow: 0 6px 24px #0006; user-select: none; -webkit-user-select: none; }
+.board { position: relative; }
+.board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .sq { display: flex; align-items: center; justify-content: center; position: relative; line-height: 1; touch-action: none; }
 .board.interactive .sq { cursor: pointer; }
 .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
@@ -243,3 +246,22 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .seg span { padding: 6px 10px; }
 }
+
+/* ---------------------------------------------------------- variantes / coach */
+.chips { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; font-size: 14px; }
+.chip { padding: 2px 6px; border-radius: 5px; cursor: pointer; background: var(--panel-2); }
+.chip:hover { background: #3a4150; } .chip.cur { background: var(--accent); color: #0f1410; font-weight: 700; }
+.variation { border-color: #2d5a36; }
+.vari-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vari-head h3 { margin: 0; }
+.small-btn { padding: 4px 10px; font-size: 13px; }
+.vari-nav { display: flex; gap: 6px; margin-top: 8px; }
+.vari-nav button { flex: 1; padding: 6px; }
+.coach-lines { margin: 10px 0; padding: 10px; background: var(--bg); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.coach-lines p { margin: 0; }
+.cline { display: flex; flex-direction: column; gap: 4px; }
+.linebtn { align-self: flex-start; padding: 4px 10px; font-size: 13px; border-color: #2d5a36; }
+.banner-mistakes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.banner-mistakes p { width: 100%; margin: 0; }
+.mchip { padding: 4px 8px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.hint-line { margin: 0; }

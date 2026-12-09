@@ -232,6 +232,21 @@ def refutation(after: chess.Board, depth: int) -> tuple[list[chess.Move], float 
     return ev.pv, ev.eval_cp
 
 
+def line_dict(board: chess.Board, moves: list[chess.Move], limit: int, title: str) -> dict | None:
+    """Linha jogável para o tabuleiro: cada lance com SAN, UCI e FEN resultante."""
+    b = board.copy(stack=False)
+    out = []
+    for mv in moves[:limit]:
+        if mv not in b.legal_moves:
+            break
+        san = b.san(mv)
+        b.push(mv)
+        out.append({"san": san, "uci": mv.uci(), "fen": b.fen()})
+    if not out:
+        return None
+    return {"title": title, "start_fen": board.fen(), "moves": out}
+
+
 def explain_offline(
     user_rating: int,
     fen_before: str,
@@ -278,7 +293,10 @@ def explain_offline(
             detail += " Era o único lance que mantinha a vantagem" + (" — com sacrifício de material!" if classification == "Brilliant" else ".")
         if best_san and best_san != san and classification in ("Good", "Excellent"):
             detail += f" A engine preferia {best_san}, mas a diferença é pequena."
-        return _result(label, summary, detail + (swing if motif and b >= 3 else ""), concept, tip)
+        lines = [line_dict(board, [move], 1, "Seu lance")]
+        if best and best != move:
+            lines.append(line_dict(board, line_moves, max(line_len, 4), "Linha da engine"))
+        return _result(label, summary, detail + (swing if motif and b >= 3 else ""), concept, tip, lines)
 
     # ------------------------------------------------------- lances ruins --
     ref_moves, ref_eval = refutation(after, engine_depth)
@@ -360,11 +378,15 @@ def explain_offline(
         parts.append(f"Impacto{swing}.")
     if b == 1:
         parts.append("Lembre do CCAT: Cheques, Capturas, Ataques e Ameaças — para você e para o adversário.")
-    return _result(label, summary, " ".join(parts), concept, tip)
+    lines = [line_dict(board, [move] + ref_moves, max(line_len, 4) + 1, f"Seu lance {san} e a resposta")]
+    if line_moves:
+        lines.append(line_dict(board, line_moves, max(line_len, 4), f"Melhor: {best_san}" if best_san else "Linha da engine"))
+    return _result(label, summary, " ".join(parts), concept, tip, lines)
 
 
-def _result(label: str, summary: str, detail: str, concept: str, tip: str) -> dict:
+def _result(label: str, summary: str, detail: str, concept: str, tip: str, lines: list | None = None) -> dict:
     return {
+        "lines": [ln for ln in (lines or []) if ln],
         "move_label": label,
         "one_sentence_summary": summary,
         "detailed_explanation": detail.strip(),

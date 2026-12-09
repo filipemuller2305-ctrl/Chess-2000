@@ -24,6 +24,8 @@ class ChessBoard {
     this.lastMove = null;
     this.check = false;
     this.marks = {};
+    this.arrows = [];      // ["e2e4", ...] desenhadas com o botão direito
+    this.circles = new Set();
     this.el.addEventListener("pointerdown", (e) => this._down(e));
     this.el.addEventListener("pointermove", (e) => this._move(e));
     this.el.addEventListener("pointerup", (e) => this._up(e));
@@ -125,6 +127,53 @@ class ChessBoard {
         this.el.append(sq);
       }
     }
+    this._drawArrows();
+  }
+
+  /* ------------------------------------------------ setas (botão direito) */
+  _center(sq) {
+    const f = sq.charCodeAt(0) - 97, r = +sq[1];
+    return this.flipped ? [7 - f + 0.5, r - 0.5] : [f + 0.5, 8 - r + 0.5];
+  }
+
+  _drawArrows(preview = null) {
+    const NS = "http://www.w3.org/2000/svg";
+    const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    let svg = this.el.querySelector("svg.arrows");
+    if (!svg) { svg = mk("svg", { class: "arrows", viewBox: "0 0 8 8" }); this.el.append(svg); }
+    const g = mk("g", { opacity: "0.8" });
+    const color = "#15781b";
+    for (const c of this.circles) {
+      const [x, y] = this._center(c);
+      g.append(mk("circle", { cx: x, cy: y, r: 0.44, fill: "none", stroke: color, "stroke-width": 0.07 }));
+    }
+    const list = preview ? [...this.arrows, preview] : this.arrows;
+    for (const a of list) {
+      const p1 = this._center(a.slice(0, 2)), p2 = this._center(a.slice(2, 4));
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+      const pts = [p1];
+      if ((Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1)) {
+        pts.push(Math.abs(dx) > Math.abs(dy) ? [p1[0] + dx, p1[1]] : [p1[0], p1[1] + dy]); // seta em L do cavalo
+      }
+      const prev = pts[pts.length - 1];
+      const len = Math.hypot(p2[0] - prev[0], p2[1] - prev[1]);
+      const u = [(p2[0] - prev[0]) / len, (p2[1] - prev[1]) / len];
+      const tip = [p2[0] - u[0] * 0.1, p2[1] - u[1] * 0.1];
+      const base = [tip[0] - u[0] * 0.42, tip[1] - u[1] * 0.42];
+      pts.push(base);
+      g.append(mk("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: color,
+        "stroke-width": 0.17, "stroke-linejoin": "round" }));
+      const n = [-u[1] * 0.24, u[0] * 0.24];
+      g.append(mk("polygon", { fill: color,
+        points: [tip, [base[0] + n[0], base[1] + n[1]], [base[0] - n[0], base[1] - n[1]]].map((p) => p.join(",")).join(" ") }));
+    }
+    svg.replaceChildren(g);
+  }
+
+  clearArrows() {
+    if (!this.arrows.length && !this.circles.size) return;
+    this.arrows = []; this.circles.clear();
+    this._drawArrows();
   }
 
   _square(e) {
@@ -134,8 +183,15 @@ class ChessBoard {
   }
 
   _down(e) {
-    if (!this.interactive) return;
     const name = this._square(e);
+    if (e.button === 2) {
+      if (!name) return;
+      this.arrowFrom = name;
+      try { this.el.setPointerCapture(e.pointerId); } catch { /* ok */ }
+      return;
+    }
+    if (e.button === 0) this.clearArrows();
+    if (!this.interactive) return;
     if (!name) return;
     if (this.selected && this.selected !== name && this._tryMove(this.selected, name)) return;
     const hasMoves = this.legal.some((m) => m.startsWith(name));
@@ -149,6 +205,11 @@ class ChessBoard {
   }
 
   _move(e) {
+    if (this.arrowFrom) {
+      const to = this._square(e);
+      this._drawArrows(to && to !== this.arrowFrom ? this.arrowFrom + to : null);
+      return;
+    }
     if (!this.dragFrom) return;
     if (!this.ghost) {
       if (Math.hypot(e.clientX - this.dragStart[0], e.clientY - this.dragStart[1]) < 6) return;
@@ -172,6 +233,17 @@ class ChessBoard {
   }
 
   _up(e) {
+    if (this.arrowFrom) {
+      const from = this.arrowFrom, to = this._square(e);
+      this.arrowFrom = null;
+      if (to === from) this.circles.has(to) ? this.circles.delete(to) : this.circles.add(to);
+      else if (to) {
+        const i = this.arrows.indexOf(from + to);
+        i >= 0 ? this.arrows.splice(i, 1) : this.arrows.push(from + to);
+      }
+      this._drawArrows();
+      return;
+    }
     if (!this.interactive || !this.dragFrom) { this._endDrag(); return; }
     const name = this._square(e);
     const from = this.dragFrom;

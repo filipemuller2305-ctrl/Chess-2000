@@ -88,7 +88,7 @@ const activity = {
   },
 };
 
-async function askCoach(box, m) {
+async function askCoach(box, m, onLine = null) {
   box.hidden = false;
   box.replaceChildren(el("p", { class: "muted" }, "Consultando o Coach..."));
   try {
@@ -103,6 +103,7 @@ async function askCoach(box, m) {
       el("p", {}, r.detailed_explanation),
       el("p", {}, "Conceito: ", el("b", {}, r.tactical_concept)),
       el("p", { class: "tip" }, "💡 " + r.actionable_tip),
+      ...(onLine ? coachLines(r.lines || [], onLine) : []),
       el("p", { class: "muted small" }, r.source === "offline"
         ? "Coach offline (gratuito): explicação gerada pelo Stockfish e por regras do tabuleiro."
         : "Explicação gerada pelo Claude."),
@@ -111,6 +112,32 @@ async function askCoach(box, m) {
   } catch (e) {
     box.replaceChildren(el("p", { class: "fail" }, "Coach indisponível: " + e.message));
   }
+}
+
+/** Linhas citadas pelo Coach, com lances clicáveis que abrem a variante no tabuleiro. */
+function coachLines(lines, onLine) {
+  if (!lines.length) return [];
+  return [el("div", { class: "coach-lines" },
+    el("p", { class: "muted small" }, "Veja no tabuleiro (clique num lance):"),
+    ...lines.map((ln) => el("div", { class: "cline" },
+      el("button", { class: "linebtn", onclick: () => onLine(ln, ln.moves.length) }, "▶ " + ln.title),
+      el("span", { class: "chips" }, ...lineChips(ln.start_fen, ln.moves, -1, (i) => onLine(ln, i + 1))))))];
+}
+
+/** Lances numerados (1. e4 e5 2. ...) a partir de um FEN. */
+function lineChips(startFen, moves, curIdx, onClick) {
+  const parts = startFen.split(" ");
+  let num = parseInt(parts[5] || "1", 10);
+  let white = parts[1] === "w";
+  const out = [];
+  moves.forEach((m, i) => {
+    if (white) out.push(el("span", { class: "num" }, num + "."));
+    else if (i === 0) out.push(el("span", { class: "num" }, num + "..."));
+    out.push(el("span", { class: "chip" + (i === curIdx ? " cur" : ""), onclick: () => onClick(i) }, m.san));
+    if (!white) num++;
+    white = !white;
+  });
+  return out;
 }
 
 function pgnFrom(sans, startFen, result = "*") {
@@ -212,8 +239,8 @@ async function playNew() {
   store.set("playSettings", { color: choice, strength: play.aiRating, feedback: $("play-feedback").checked });
   play.userColor = choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice[0];
   play.startFen = $("play-fen").value.trim() || START_FEN;
-  play.moves = []; play.sans = []; play.over = false; play.result = null; play.started = true;
-  $("play-feedback-box").hidden = true; $("coach-play").hidden = true; $("play-banner").hidden = true;
+  play.moves = []; play.sans = []; play.mistakes = []; play.over = false; play.result = null; play.started = true;
+  $("play-feedback-box").hidden = true; $("play-banner").hidden = true;
   try {
     const st = await api("/api/play/state", { start_fen: play.startFen, moves: [] });
     $("play-setup").open = false;
@@ -256,8 +283,12 @@ function playFinish(result, msg) {
   b.replaceChildren(
     el("h2", {}, draw ? "Empate" : won ? "Você venceu! 🎉" : "Você perdeu"),
     el("p", { class: "muted" }, `${msg} (${result}) · ${Math.ceil(play.sans.length / 2)} lances contra IA ${strengthText(play.aiRating)}`),
+    (play.mistakes || []).length ? el("div", { class: "banner-mistakes" },
+      el("p", { class: "small muted" }, "Seus lances a revisar (clique para o Coach explicar):"),
+      ...play.mistakes.map((m) => el("button", { class: "mchip", onclick: () => playAnalyze(m.ply) },
+        `${Math.floor((m.ply - 1) / 2) + 1}${m.ply % 2 ? "." : "..."} ${m.san} `, badge(m.label)))) : null,
     el("div", { class: "actions" },
-      play.sans.length ? el("button", { class: "primary", onclick: playAnalyze }, "⌕ Analisar partida") : null,
+      play.sans.length ? el("button", { class: "primary", onclick: () => playAnalyze() }, "🎓 Revisar com o Coach") : null,
       el("button", { onclick: playNew }, "↻ Revanche"),
       el("button", { onclick: () => { $("play-setup").open = true; $("play-setup").scrollIntoView({ behavior: "smooth" }); } }, "⚙ Mudar ajustes")),
   );
@@ -266,11 +297,25 @@ function playFinish(result, msg) {
   activity.add({ type: "game", result: kind, text: `Partida vs IA ${strengthText(play.aiRating)}: ${draw ? "empate" : won ? "vitória" : "derrota"}` });
 }
 
-function playAnalyze() {
-  $("pgn").value = pgnFrom(play.sans, play.startFen, play.result || "*");
+async function playAnalyze(targetPly = null) {
+  const pgn = pgnFrom(play.sans, play.startFen, play.result || "*");
   setRadio("side", play.userColor === "w" ? "white" : "black");
   switchTab("analysis");
-  analyze();
+  // Reaproveita a análise se a mesma partida já foi analisada.
+  if (!(state.game && state.pgn === pgn)) {
+    $("pgn").value = pgn;
+    if (!(await analyze())) return;
+  }
+  const me = radio("side");
+  let ply = targetPly;
+  if (!ply) {
+    const bad = state.game.moves.filter((m) => m.color === me && BAD_LABELS.has(m.classification.label));
+    bad.sort((a, b) => b.classification.delta_xp - a.classification.delta_xp);
+    ply = bad.length ? bad[0].ply : null;
+  }
+  if (!ply) return;
+  showPly(ply);
+  askCoach($("coachbox"), state.game.moves[ply - 1], loadCoachLine);
 }
 
 function moveSound(san, capture) {
@@ -300,7 +345,12 @@ async function playRequest(uci, prevFen = null) {
     });
     if (r.user_move) {
       play.moves.push(r.user_move.uci); play.sans.push(r.user_move.san);
-      if (r.user_move.classification) showPlayFeedback(r.user_move);
+      const c = r.user_move.classification;
+      if (c) {
+        showPlayFeedback(r.user_move);
+        if (["Inaccuracy", "Mistake", "Miss", "Blunder"].includes(c.label))
+          play.mistakes.push({ ply: play.moves.length, san: r.user_move.san, label: c.label });
+      }
     }
     if (r.engine_move) {
       await sleep(Math.max(0, 350 - (Date.now() - t0)));
@@ -324,13 +374,9 @@ function showPlayFeedback(m) {
   const c = m.classification;
   const box = $("play-feedback-box");
   box.hidden = false;
-  $("coach-play").hidden = true;
-  const parts = [el("div", { class: "feedback-head" }, el("b", {}, m.san), badge(c.label), el("span", {}, c.symbol),
-    el("span", { class: "muted small" }, `Win% ${c.win_pct_best}% → ${c.win_pct_played}%`))];
-  if (!GOOD_LABELS.has(c.label) && m.best_engine_move)
-    parts.push(el("p", {}, "Melhor era ", el("b", {}, m.best_engine_move), "."));
-  if (["Inaccuracy", "Mistake", "Miss", "Blunder"].includes(c.label))
-    parts.push(el("button", { onclick: () => askCoach($("coach-play"), { ...m, classification: c }) }, "🎓 Por quê?"));
+  const parts = [el("div", { class: "feedback-head" }, el("b", {}, m.san), badge(c.label), el("span", {}, c.symbol))];
+  if (!GOOD_LABELS.has(c.label) && c.label !== "Good")
+    parts.push(el("p", { class: "muted small" }, "O Coach explica este lance no final da partida."));
   box.replaceChildren(...parts);
 }
 
@@ -343,7 +389,8 @@ function playUndo() {
   while (n >= 0 && sideAt(n) !== play.userColor) n--;
   if (n < 0) return;
   play.moves = play.moves.slice(0, n); play.sans = play.sans.slice(0, n);
-  play.over = false; $("play-banner").hidden = true; $("play-feedback-box").hidden = true; $("coach-play").hidden = true;
+  play.mistakes = (play.mistakes || []).filter((m) => m.ply <= n);
+  play.over = false; $("play-banner").hidden = true; $("play-feedback-box").hidden = true;
   api("/api/play/state", { start_fen: play.startFen, moves: play.moves }).then((st) => {
     play.board.lastMove = play.moves[play.moves.length - 1] || null;
     renderPlayMoves();
@@ -702,16 +749,20 @@ function showPly(ply) {
   if (cur) cur.scrollIntoView({ block: "nearest" });
   updateChartCursor();
   $("coachbox").hidden = true;
+  state.vari = null;
+  $("variation").hidden = true;
   const flipped = radio("side") === "black";
 
   if (state.ply === 0) {
     state.board.set({ fen: moves.length ? moves[0].fen_before : START_FEN, lastMove: null, flipped, check: false });
+    anLoadLegal();
     renderEval(0);
     $("moveinfo").replaceChildren(el("p", { class: "muted" }, "Posição inicial. Use ◀ ▶, as setas do teclado ou clique no gráfico."));
     return;
   }
   const m = moves[state.ply - 1];
   state.board.set({ fen: m.fen_after, lastMove: m.uci, flipped, check: /[+#]/.test(m.san) });
+  anLoadLegal();
   renderEval(m.eval_white_after);
   const c = m.classification;
   const info = [
@@ -722,7 +773,7 @@ function showPly(ply) {
   if (m.best_engine_move && m.best_engine_move !== m.san && c.label !== "Book")
     info.push(el("p", {}, "Melhor lance: ", el("b", {}, m.best_engine_move), el("span", { class: "muted" }, "  " + m.pv_line.join(" "))));
   if (state.game.turning_point_ply === m.ply) info.push(el("p", { class: "fail" }, "⚠ Ponto de virada da partida."));
-  if (c.label !== "Book") info.push(el("button", { onclick: () => askCoach($("coachbox"), m) }, "🎓 Explicar com o Coach"));
+  if (c.label !== "Book") info.push(el("button", { onclick: () => askCoach($("coachbox"), m, loadCoachLine) }, "🎓 Explicar com o Coach"));
   $("moveinfo").replaceChildren(...info);
 }
 
@@ -768,14 +819,91 @@ async function renderSummary() {
   $("summary").replaceChildren(...out);
 }
 
+// ----- variantes: exploração livre no tabuleiro (não altera a partida) -----
+
+let legalToken = 0;
+async function anLoadLegal() {
+  const token = ++legalToken;
+  const fen = state.board.fen;
+  try {
+    const r = await api("/api/line", { fen, moves: [] });
+    if (token !== legalToken) return;
+    state.board.set({ legal: r.state.legal_moves, interactive: !r.state.is_over, lastMove: state.board.lastMove,
+      flipped: state.board.flipped, check: state.board.check });
+  } catch { /* posição sem lances */ }
+}
+
+async function anMove(uci) {
+  const fen = state.board.fen;
+  const g = state.game;
+  // Jogou o próprio lance da partida: apenas avança.
+  if (!state.vari && g && state.ply < g.moves.length && g.moves[state.ply].uci === uci) { showPly(state.ply + 1); return; }
+  const { capture } = state.board.applyMoveVisual(uci);
+  try {
+    const r = await api("/api/line", { fen, moves: [uci] });
+    const mv = r.moves[0];
+    moveSound(mv.san, capture);
+    if (!state.vari) state.vari = { title: "Sua variante", startFen: fen, moves: [], idx: 0 };
+    state.vari.moves = state.vari.moves.slice(0, state.vari.idx);
+    state.vari.moves.push(mv);
+    state.vari.idx = state.vari.moves.length;
+    showVari();
+  } catch (e) {
+    toast(e.message);
+    state.vari ? showVari() : showPly(state.ply);
+  }
+}
+
+/** Abre no tabuleiro uma linha citada pelo Coach, parando no lance `idx`. */
+function loadCoachLine(line, idx) {
+  state.vari = { title: line.title, startFen: line.start_fen, moves: line.moves.slice(), idx };
+  showVari();
+  if (window.matchMedia("(max-width: 980px)").matches) $("board").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+let variEvalToken = 0;
+function showVari() {
+  const v = state.vari;
+  v.idx = Math.max(0, Math.min(v.idx, v.moves.length));
+  const cur = v.idx ? v.moves[v.idx - 1] : null;
+  state.board.set({ fen: cur ? cur.fen : v.startFen, lastMove: cur ? cur.uci : null, flipped: radio("side") === "black",
+    check: cur ? /[+#]/.test(cur.san) : false, interactive: false });
+  anLoadLegal();
+  const box = $("variation");
+  box.hidden = false;
+  const evalP = el("p", { class: "muted small" }, "Avaliando...");
+  box.replaceChildren(
+    el("div", { class: "vari-head" }, el("h3", {}, "🔀 " + v.title),
+      el("button", { class: "small-btn", onclick: () => showPly(state.ply) }, "✕ Voltar à partida")),
+    el("p", { class: "muted small" }, "Linha secundária só para estudo: a partida não muda. Mova as peças para continuar explorando."),
+    el("div", { class: "chips" }, ...lineChips(v.startFen, v.moves, v.idx - 1, (i) => { v.idx = i + 1; showVari(); })),
+    el("div", { class: "vari-nav" },
+      el("button", { onclick: () => { v.idx = 0; showVari(); } }, "⏮"),
+      el("button", { onclick: () => { v.idx--; showVari(); } }, "◀"),
+      el("button", { onclick: () => { v.idx++; showVari(); } }, "▶"),
+      el("button", { onclick: () => { v.idx = v.moves.length; showVari(); } }, "⏭")),
+    evalP,
+  );
+  const token = ++variEvalToken;
+  api("/api/evaluate", { fen: state.board.fen, depth: 12 }).then((r) => {
+    if (token !== variEvalToken) return;
+    const white = r.pov === "white" ? r.eval_cp : -r.eval_cp;
+    renderEval(white);
+    const abs = Math.abs(white);
+    const txt = abs >= 9000 ? `Mate para as ${white > 0 ? "Brancas" : "Pretas"}` : `${white > 0 ? "+" : ""}${(white / 100).toFixed(1)}`;
+    evalP.textContent = `Engine: ${txt}` + (r.best_move ? ` · melhor lance: ${r.best_move}` : "");
+  }).catch(() => { evalP.textContent = ""; });
+}
+
 async function analyze() {
   const pgn = $("pgn").value.trim();
-  if (!pgn) { toast("Cole um PGN primeiro.", "info"); return; }
+  if (!pgn) { toast("Cole um PGN primeiro.", "info"); return false; }
   const btn = $("analyze");
   btn.disabled = true;
   setStatus($("status"), "Analisando com o Stockfish... (alguns segundos por lance)");
   try {
     state.game = await api("/api/analyze-game", { pgn, depth: parseInt($("depth").value, 10) || 14 });
+    state.pgn = pgn;
     $("result").hidden = false;
     const me = radio("side");
     saveMistakes(state.game, me);
@@ -790,8 +918,10 @@ async function analyze() {
     showPly(state.game.turning_point_ply || 0);
     renderSummary();
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
   } catch (e) {
     setStatus($("status"), "Erro: " + e.message, "error");
+    return false;
   } finally {
     btn.disabled = false;
   }
@@ -947,6 +1077,12 @@ $("evalchart").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (!state.game || !$("analysis").classList.contains("active")) return;
   if (["TEXTAREA", "INPUT", "SELECT"].includes(e.target.tagName)) return;
+  if (state.vari) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); state.vari.idx--; showVari(); }
+    if (e.key === "ArrowRight") { e.preventDefault(); state.vari.idx++; showVari(); }
+    if (e.key === "Escape") showPly(state.ply);
+    return;
+  }
   if (e.key === "ArrowLeft") { e.preventDefault(); showPly(state.ply - 1); }
   if (e.key === "ArrowRight") { e.preventDefault(); showPly(state.ply + 1); }
   if (e.key === "Home") showPly(0);
@@ -976,7 +1112,7 @@ $("sound-toggle").addEventListener("click", () => {
 
 $("rating").value = store.get("rating", 1200);
 renderSoundBtn();
-state.board = new ChessBoard($("board"));
+state.board = new ChessBoard($("board"), { onMove: anMove });
 playInit();
 exInit();
 switchTab(location.hash.slice(1) || "home");
