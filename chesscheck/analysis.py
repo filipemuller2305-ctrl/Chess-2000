@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 import chess
 import chess.pgn
 
-from .classifier import Classification, classify_move, is_sacrifice
+from .classifier import GOOD_MAX, Classification, classify_move, is_sacrifice
 from .engine import Analyzer, PositionEval
 from .openings import book_match
 from .taxonomy import LINE_PLIES, classify_error
@@ -169,10 +169,13 @@ def analyze_game(
             played_cp,
             is_best_move=is_best,
             is_sacrifice=is_sacrifice(before, mv),
-            is_book=opening is not None,
             eval_second_best_cp=second_cp,
             opponent_last_delta_xp=prev_delta,
         )
+        # O ECO completo tem aberturas ruins (1.e4 e5 2.Qh5): "Teoria" só se o
+        # lance não perder mais que um lance "Bom".
+        if opening is not None and cls.delta_xp <= GOOD_MAX:
+            cls = classify_move(best_cp, played_cp, is_best_move=is_best, is_book=True)
         prev_delta = cls.delta_xp
 
         cp_loss = max(0.0, _clamp(best_cp) - _clamp(played_cp))

@@ -1,0 +1,4 @@
+Fonte: https://github.com/lichess-org/chess-openings
+Commit: 48a8c0e733facfdc9a3723fe882e51ec28014074 (2026-11-20)
+Licença: CC0 1.0 (COPYING.txt)
+Atualizar: python scripts/update_openings.py

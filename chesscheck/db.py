@@ -194,6 +194,48 @@ class PuzzleAttempt(Base):
     rd_after: Mapped[float] = mapped_column(Float)
 
 
+class RepertoireLine(Base):
+    """Linha de abertura do repertório (lances em SAN a partir da posição inicial).
+
+    `color` é o lado do jogador. Linhas da mesma cor formam uma árvore: o
+    adversário pode ter várias respostas, mas o jogador tem um só lance por
+    posição (ver `RepertoireNode`).
+    """
+
+    __tablename__ = "repertoire_lines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    color: Mapped[str] = mapped_column(String(5))  # white | black
+    name: Mapped[str] = mapped_column(String(200))
+    eco: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    moves: Mapped[list] = mapped_column(JSON)  # SAN
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    drilled_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class RepertoireNode(Base):
+    """Posição do repertório em que é a vez do jogador, com o lance dele.
+
+    Cada nó tem seu próprio estado FSRS: revisar a linha revisa os nós dela.
+    """
+
+    __tablename__ = "repertoire_nodes"
+    __table_args__ = (UniqueConstraint("user_id", "color", "position_key", name="uq_repertoire_node"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    color: Mapped[str] = mapped_column(String(5))
+    position_key: Mapped[str] = mapped_column(String(100))
+    move_uci: Mapped[str] = mapped_column(String(5))
+    move_san: Mapped[str] = mapped_column(String(10))
+    fsrs: Mapped[dict] = mapped_column(JSON)
+    due: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    reps: Mapped[int] = mapped_column(Integer, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+    last_review: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
 # ----------------------------------------------------------- conexão ------
 
 _lock = threading.Lock()

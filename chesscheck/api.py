@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import curriculum, endgames, exercises, puzzle_rating, review
+from . import curriculum, endgames, exercises, openings, puzzle_rating, repertoire, review
 from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
@@ -219,6 +219,10 @@ def analyze(body: GameIn, s: Session = Depends(get_session)) -> dict:
     if body.user_color:
         user = current_user(s)
         out["review"] = review.save_game_cards(s, user, body.pgn, result, body.user_color)
+        # Saiu do repertório? Só a primeira análise da partida conta como esquecimento.
+        out["repertoire"] = repertoire.check_game(
+            s, user, body.user_color, [m.san for m in result.moves], grade=not out["review"]["already_saved"]
+        )
     return out
 
 
@@ -448,6 +452,83 @@ def drill_move(drill_id: str, body: DrillMoveIn) -> dict:
         "status": status.__dict__,
         "state": game_state(board).to_dict(),
     }
+
+
+# ------------------------------------------------------------ aberturas --
+
+class RepertoireLineIn(BaseModel):
+    color: Literal["white", "black"]
+    moves: list[str] = Field(..., description="Lances em SAN (ou UCI) desde a posição inicial")
+    name: str | None = Field(None, max_length=200)
+
+
+class RepertoireAnswerIn(BaseModel):
+    ply: int = Field(..., ge=0)
+    move: str
+    first_try: bool = True
+    hint_used: bool = False
+
+
+@app.get("/api/openings/search")
+def openings_search(q: str = "", limit: int = Query(20, ge=1, le=100)) -> dict:
+    """Busca no ECO (nome em português ou inglês, ou código). Sem `q`, as linhas curadas."""
+    if not q.strip():
+        return {"openings": [
+            {"eco": eco, "name": name, "name_en": name, "moves": line.split()} for eco, name, line in openings.BOOK_LINES
+        ]}
+    return {"openings": [o.to_dict() for o in openings.search(q, limit)]}
+
+
+@app.get("/api/openings/name")
+def opening_name(moves: str = "") -> dict:
+    """Nome da abertura para uma sequência de lances SAN separados por espaço."""
+    match = openings.book_match(moves.split())
+    return {"eco": match[0], "name": match[1]} if match else {"eco": None, "name": None}
+
+
+@app.get("/api/repertoire")
+def get_repertoire(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    return repertoire.overview(s, user)
+
+
+@app.post("/api/repertoire/lines")
+def add_repertoire_line(
+    body: RepertoireLineIn, s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    try:
+        line, created = repertoire.add_line(s, user, body.color, body.moves, body.name)
+    except repertoire.RepertoireConflict as e:
+        raise HTTPException(409, str(e)) from e
+    except repertoire.RepertoireError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"created": created, "line": repertoire.public_line(s, line, utcnow()) | {"next_due": None}}
+
+
+@app.delete("/api/repertoire/lines/{line_id}")
+def delete_repertoire_line(line_id: int, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    if not repertoire.delete_line(s, user, line_id):
+        raise HTTPException(404, "Linha não encontrada.")
+    return {"deleted": True}
+
+
+@app.get("/api/repertoire/next")
+def next_repertoire_line(
+    color: Literal["white", "black"] | None = None, s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    """Próxima linha para treinar (a com mais nós vencidos)."""
+    return {"line": repertoire.next_line(s, user, color)}
+
+
+@app.post("/api/repertoire/lines/{line_id}/answer")
+def answer_repertoire(
+    line_id: int, body: RepertoireAnswerIn, s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    try:
+        return repertoire.answer(s, user, line_id, body.ply, body.move, body.first_try, body.hint_used)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
+    except repertoire.RepertoireError as e:
+        raise HTTPException(422, str(e)) from e
 
 
 # ------------------------------------------------------ revisão espaçada --

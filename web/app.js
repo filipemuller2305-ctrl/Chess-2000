@@ -472,6 +472,8 @@ const ex = {
   filter: null,
   // "Para você": puzzles não tentados perto do rating tático (servidor)
   suggest: null, rating: null,
+  // repertório de aberturas: visão geral do servidor e o treino em curso
+  rep: null, op: null,
 };
 
 const AUTO = "auto"; // valor do seletor de trilha para o modo "Para você"
@@ -488,6 +490,7 @@ function exInit() {
   $("ex-next").onclick = exNext;
   $("ex-retry").onclick = () => ex.current && exStart(ex.current);
   $("ex-solution").onclick = exShowSolution;
+  opInit();
   if (window.matchMedia("(max-width: 980px)").matches) $("ex-list").closest("details").open = false;
 }
 
@@ -505,6 +508,8 @@ async function exSelectSub(sub) {
   ex.current = null;
   if (sub === "review") await loadCards();
   if (sub === "tactics") await refreshSuggest();
+  $("op-tools").hidden = sub !== "openings";
+  if (sub === "openings") { await loadRepertoire(); opSearch(); }
   renderExList(); renderExStats(); exNext();
 }
 
@@ -612,7 +617,167 @@ function exItems() {
   }
   if (ex.sub === "tactics") return ex.data.puzzles.filter((p) => p.track === track).map((p) => ({ kind: "puzzle", ...p }));
   if (ex.sub === "drills") return endgameItems();
+  if (ex.sub === "openings") return openingItems();
   return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
+}
+
+// ------------------------------------------------ aberturas (repertório) --
+
+function openingItems() {
+  return ((ex.rep && ex.rep.lines) || []).map((l) => ({ ...l, kind: "line", id: "line-" + l.id, lineId: l.id }));
+}
+
+async function loadRepertoire() {
+  try { ex.rep = await api("/api/repertoire"); } catch (e) { toast(e.message); }
+}
+
+/** Abre Exercícios › Aberturas. */
+async function openOpenings() {
+  if (!$("exercises").classList.contains("active")) switchTab("exercises");
+  try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  await exSelectSub("openings");
+}
+
+/** Lances numerados: 1.e4 c5 2.Nf3 ... */
+function movesText(moves, max = 12) {
+  const out = [];
+  moves.slice(0, max).forEach((m, i) => out.push(i % 2 === 0 ? `${i / 2 + 1}.${m}` : m));
+  return out.join(" ") + (moves.length > max ? " …" : "");
+}
+
+function opInit() {
+  let timer = null;
+  $("op-q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(opSearch, 250); });
+  $("op-add-moves").onclick = () => {
+    const moves = $("op-moves").value.split(/\s+/).map((t) => t.replace(/^\d+\.+/, "")).filter(Boolean);
+    opAdd(moves, null).then((ok) => { if (ok) $("op-moves").value = ""; });
+  };
+}
+
+async function opSearch() {
+  const q = $("op-q").value.trim();
+  let r;
+  try { r = await api(`/api/openings/search?${new URLSearchParams({ q, limit: "30" })}`); } catch (e) { toast(e.message); return; }
+  const rows = r.openings.map((o) => el("div", { class: "op-res" },
+    el("span", { class: "t" }, `${o.eco} · ${o.name}`, el("small", { title: o.name_en }, movesText(o.moves))),
+    el("button", { class: "small-btn", title: "Adicionar ao repertório", onclick: () => opAdd(o.moves, o.name) }, "+")));
+  $("op-results").replaceChildren(...(q ? [] : [el("small", { class: "muted" }, "Sugestões (linhas das trilhas):")]),
+    ...(rows.length ? rows : [el("small", { class: "muted" }, "Nada encontrado.")]));
+}
+
+async function opAdd(moves, name) {
+  if (!moves.length) return false;
+  const color = radio("op-color");
+  try {
+    const r = await api("/api/repertoire/lines", { color, moves, name });
+    toast(r.created ? `Linha adicionada: ${r.line.user_plies.length} lance(s) seu(s) para memorizar.` : "Essa linha já está no seu repertório.", "info");
+  } catch (e) { toast(e.message); return false; }
+  await loadRepertoire();
+  renderExList(); renderExStats();
+  if (!ex.current) opNext();
+  return true;
+}
+
+async function opDelete(item) {
+  if (!confirm(`Remover "${item.name}" do repertório?`)) return;
+  try { await api(`/api/repertoire/lines/${item.lineId}`, {}, "DELETE"); } catch (e) { toast(e.message); return; }
+  if (ex.current && ex.current.id === item.id) ex.current = null;
+  await loadRepertoire();
+  renderExList(); renderExStats();
+  if (!ex.current) opNext();
+}
+
+async function opNext() {
+  let r;
+  try { r = await api("/api/repertoire/next"); } catch (e) { toast(e.message); return; }
+  if (!r.line) {
+    ex.current = null;
+    ex.board.set({ fen: START_FEN, interactive: false });
+    $("ex-title").textContent = "Repertório";
+    $("ex-prompt").textContent = "Monte seu repertório: busque uma abertura na lista ao lado, escolha a cor e adicione. Depois o app joga as respostas do adversário e cobra os seus lances.";
+    setStatus($("ex-result"), "");
+    return;
+  }
+  opStart({ ...r.line, kind: "line", id: "line-" + r.line.id, lineId: r.line.id });
+}
+
+async function opStart(item) {
+  ex.current = item; ex.done = false; ex.busy = false; ex.hint = false;
+  ex.op = { ply: 0, first: true, ok: 0 };
+  const token = ex.startToken = (ex.startToken || 0) + 1;
+  $("ex-coach").hidden = true;
+  $("ex-solution").textContent = "💡 Dica";
+  $("ex-next").classList.remove("primary");
+  setStatus($("ex-result"), "");
+  renderExList();
+  const side = item.color === "white" ? "Brancas" : "Pretas";
+  $("ex-title").textContent = `Repertório · ${item.name}`;
+  $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. Jogue a sua linha.`),
+    el("span", { class: "muted" }, item.practice || !item.due ? " Treino livre: nenhum lance vencido nesta linha."
+      : ` ${item.due} lance(s) para revisar.`));
+  ex.board.set({ fen: START_FEN, interactive: false, flipped: item.color === "black" });
+  await opAdvance(token);
+}
+
+/** Joga os lances do adversário até a vez do jogador (ou o fim da linha). */
+async function opAdvance(token) {
+  const it = ex.current;
+  const userPlies = new Set(it.user_plies);
+  const lastUser = Math.max(...it.user_plies);
+  // inclui os lances finais do adversário, para a linha terminar na posição salva
+  while (ex.op.ply < it.moves_uci.length && !userPlies.has(ex.op.ply)) {
+    await sleep(ex.op.ply ? 450 : 250);
+    if (token !== ex.startToken) return;
+    const { capture } = ex.board.applyMoveVisual(it.moves_uci[ex.op.ply]);
+    capture ? Sound.capture() : Sound.move();
+    ex.op.ply++;
+  }
+  if (ex.op.ply > lastUser) return opFinish();
+  let st;
+  try { st = await api("/api/play/state", { start_fen: START_FEN, moves: it.moves_uci.slice(0, ex.op.ply) }); } catch (e) { toast(e.message); return; }
+  if (token !== ex.startToken) return;
+  ex.board.set({ fen: st.fen, legal: st.legal_moves, interactive: true, flipped: it.color === "black",
+    lastMove: ex.op.ply ? it.moves_uci[ex.op.ply - 1] : null, check: st.is_check });
+}
+
+async function opMove(item, uci, prev) {
+  const r = await api(`/api/repertoire/lines/${item.lineId}/answer`,
+    { ply: ex.op.ply, move: uci, first_try: ex.op.first, hint_used: ex.hint });
+  if (!r.correct) {
+    ex.op.first = false;
+    Sound.bad(); exFlash(false);
+    setStatus($("ex-result"), `✘ ${r.played_san} não é o seu repertório. Aqui você joga ${r.expected.san}.`, "error");
+    await sleep(450);
+    const e = r.expected.uci;
+    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped, marks: { [e.slice(0, 2)]: "hint", [e.slice(2, 4)]: "hint" } });
+    return;
+  }
+  if (ex.op.first && !ex.hint) ex.op.ok++;
+  setStatus($("ex-result"), `✔ ${r.expected.san}` + (r.next ? ` · próxima revisão deste lance: ${r.next}` : ""), "ok");
+  ex.op.ply++; ex.op.first = true; ex.hint = false;
+  await opAdvance(ex.startToken);
+}
+
+function opHint(item) {
+  if (ex.done || ex.busy) return;
+  ex.hint = true;
+  const e = item.moves_uci[ex.op.ply];
+  ex.board.set({ fen: ex.board.fen, legal: ex.board.legal, interactive: true, flipped: ex.board.flipped, check: ex.board.check,
+    lastMove: ex.board.lastMove, marks: { [e.slice(0, 2)]: "hint", [e.slice(2, 4)]: "hint" } });
+  setStatus($("ex-result"), "💡 Mova a peça destacada para a casa destacada (este lance volta logo para revisão).");
+}
+
+async function opFinish() {
+  const it = ex.current;
+  ex.done = true;
+  ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: ex.board.lastMove, check: ex.board.check });
+  const n = it.user_plies.length;
+  setStatus($("ex-result"), `✔ Linha concluída: ${ex.op.ok}/${n} lance(s) de primeira.`, ex.op.ok === n ? "ok" : "");
+  ex.op.ok === n ? Sound.good() : Sound.move();
+  $("ex-next").classList.add("primary");
+  activity.add({ type: "opening", ok: ex.op.ok === n, text: `Repertório: ${it.name} (${ex.op.ok}/${n})` });
+  await loadRepertoire();
+  renderExList(); renderExStats();
 }
 
 // ------------------------------------------------- finais (currículo) ----
@@ -657,7 +822,9 @@ function renderExList() {
   const items = exItems();
   const list = $("ex-list");
   if (!items.length) {
-    list.replaceChildren(el("p", { class: "muted" }, ex.sub === "review"
+    list.replaceChildren(el("p", { class: "muted" }, ex.sub === "openings"
+      ? "Nenhuma linha ainda. Busque uma abertura acima (ou digite uma linha própria) e adicione ao seu repertório."
+      : ex.sub === "review"
       ? "Nenhum card ainda. Analise uma partida: seus erros, capivaradas e oportunidades perdidas viram cards de revisão aqui. Puzzles que você errar de primeira também entram."
       : "Nenhum exercício nesta trilha."));
     return;
@@ -674,6 +841,12 @@ function renderExList() {
   }
   list.replaceChildren(...rows.map((it) => {
     if (it instanceof Node) return it;
+    if (it.kind === "line") {
+      const del = el("button", { class: "del", title: "Remover do repertório", onclick: (e) => { e.stopPropagation(); opDelete(it); } }, "✕");
+      return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
+        el("span", {}, it.color === "white" ? "♔" : "♚"), el("span", {}, it.name),
+        el("span", { class: "due" + (it.due ? " now" : "") }, it.due ? `${it.due} p/ revisar` : `${it.nodes} lance(s)`), del);
+    }
     if (it.kind === "drill" && it.unitData) {
       const r = exResult(it.id);
       const locked = drillLockedBy(it);
@@ -707,6 +880,14 @@ function renderExStats() {
     $("ex-stats").textContent = st ? `${st.in_queue} na fila hoje · ${st.done_today} feito(s) hoje · ${st.total_cards} card(s)`
       + (st.retention_30d != null ? ` · retenção (30 dias) ${st.retention_30d}%` : "")
       + (st.suspended ? ` · ${st.suspended} ponto(s) cego(s)` : "") : "";
+    $("ex-streak").hidden = true;
+    return;
+  }
+  if (ex.sub === "openings") {
+    const st = ex.rep && ex.rep.stats;
+    const side = (c, n) => `${n}: ${st[c].lines} linha(s), ${st[c].nodes} lance(s), ${st[c].due} p/ revisar`;
+    $("ex-progress").style.width = "0";
+    $("ex-stats").textContent = st ? `${side("white", "Brancas")} · ${side("black", "Pretas")}` : "";
     $("ex-streak").hidden = true;
     return;
   }
@@ -754,6 +935,7 @@ function exSave(item, first) {
 }
 
 async function exNext() {
+  if (ex.sub === "openings") return opNext();
   if (exSuggestMode() && (!ex.suggest || ex.suggest.stale)) {
     await refreshSuggest();
     ex.current = null;
@@ -819,6 +1001,7 @@ async function exStart(item) {
     toast(`Conclua antes: ${prev ? prev.title : lockedBy}.`, "info");
     return;
   }
+  if (item.kind === "line") return opStart(item);
   ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
   ex.fen = item.fen;
   ex.reviewMoves = []; ex.hint = false; ex.hintStage = 0; ex.t0 = Date.now();
@@ -874,6 +1057,7 @@ async function exUserMove(uci) {
   try {
     if (item.kind === "puzzle") await exPuzzleMove(item, uci, prev);
     else if (item.kind === "drill") await exDrillMove(item, uci);
+    else if (item.kind === "line") await opMove(item, uci, prev);
     else await exCardMove(item, uci, prev);
   } catch (e) {
     toast(e.message);
@@ -1097,6 +1281,7 @@ async function exShowSolution() {
   const item = ex.current;
   if (!item || ex.done || ex.busy) return;
   if (item.kind === "card") return cardHint(item);
+  if (item.kind === "line") return opHint(item);
   if (item.kind === "puzzle") markPuzzleMissed(item);
   ex.failed = true;
   if (item.kind === "puzzle") {
@@ -1352,6 +1537,11 @@ async function analyze() {
       : ` ${rv.new_cards || 0} card(s) novo(s) na Revisão` + (rv.reinforced ? `; ${rv.reinforced} erro(s) repetido(s) voltaram para a fila.` : ".");
     setStatus($("status"), `${state.game.moves.length} lances analisados.${saved}`, "ok");
     if (rv.new_cards || rv.reinforced) $("status").append(" ", el("button", { class: "small-btn", onclick: openReview }, "Revisar agora"));
+    const dev = state.game.repertoire;
+    if (dev && dev.deviation) {
+      $("status").append(el("div", { class: "small" }, `📖 Você saiu do seu repertório no lance ${dev.move_number}: jogou ${dev.played}, o seu repertório é ${dev.expected}. `,
+        el("button", { class: "small-btn", onclick: openOpenings }, "Treinar aberturas")));
+    }
     renderMoves();
     renderChart();
     showPly(state.game.turning_point_ply || 0);
@@ -1449,6 +1639,12 @@ async function renderHomeReview() {
   if (!st.total_cards) parts.push("Analise uma partida para criar seus primeiros cards");
   if (st.retention_30d != null) parts.push(`retenção ${st.retention_30d}%`);
   $("home-review-foot").textContent = parts.join(" · ");
+  try {
+    const rp = await api("/api/repertoire");
+    const due = rp.stats.white.due + rp.stats.black.due;
+    if (due) $("home-review-foot").append(" · ", el("a", { href: "#exercises", onclick: (e) => { e.preventDefault(); openOpenings(); } },
+      `${due} lance(s) de abertura para revisar`));
+  } catch { /* repertório é opcional na home */ }
 }
 
 function weakBars(title, rows) {

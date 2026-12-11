@@ -131,6 +131,7 @@
       <div class="subtabs">
         <button class="subtab active" data-sub="tactics">Táticas</button>
         <button class="subtab" data-sub="drills">Finais</button>
+        <button class="subtab" data-sub="openings">Aberturas</button>
         <button class="subtab" data-sub="review">Revisão</button>
         <label id="ex-track-wrap" class="inline">Trilha <select id="ex-track"></select></label>
         <span id="ex-filter" class="filter-chip" hidden></span>
@@ -157,6 +158,19 @@
         </div>
         <details class="card ex-list-card" open>
           <summary><h3>Lista</h3></summary>
+          <div id="op-tools" class="op-tools" hidden>
+            <div class="seg" role="radiogroup" aria-label="Eu jogo de">
+              <label><input type="radio" name="op-color" value="white" checked><span>Brancas</span></label>
+              <label><input type="radio" name="op-color" value="black"><span>Pretas</span></label>
+            </div>
+            <input id="op-q" type="search" placeholder="Buscar abertura (ex.: siciliana najdorf, caro-kann, B90)" autocomplete="off">
+            <div id="op-results" class="op-results"></div>
+            <details class="op-custom">
+              <summary>Linha própria</summary>
+              <input id="op-moves" placeholder="Lances em SAN: e4 e5 Nf3 Nc6 Bc4" autocomplete="off" spellcheck="false">
+              <button id="op-add-moves" class="small-btn">Adicionar</button>
+            </details>
+          </div>
           <div id="ex-list" class="exlist"></div>
         </details>
       </div>

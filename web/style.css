@@ -318,3 +318,15 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .unit-head .due { margin-left: auto; font-size: 12px; color: var(--muted); }
 .exitem.locked { opacity: .5; }
 .lesson { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.op-tools { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.op-tools input[type=search], .op-tools #op-moves { width: 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; }
+.op-results { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow: auto; }
+.op-results:empty { display: none; }
+.op-res { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; }
+.op-res:hover { background: var(--panel-2); }
+.op-res .t { flex: 1; min-width: 0; }
+.op-res .t small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-custom summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.op-custom #op-moves { margin: 6px 0; }
+.exitem .del { margin-left: 4px; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.exitem .del:hover { color: var(--mistake); }

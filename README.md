@@ -22,11 +22,13 @@ Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
   vai de 400 a 3200 Elo. Cada lance seu pode ser classificado na hora, com o melhor lance
   e um botão para pedir a explicação ao Coach. Ao fim, um botão leva a partida para a
   análise completa.
-- **Exercícios.** Três tipos:
+- **Exercícios.** Quatro tipos:
   - *Táticas*: puzzles por trilha. O acerto de primeira é medido por trilha e entra na
     métrica de aprovação (trilhas 2 e 5).
   - *Finais*: currículo de drills jogados contra o Stockfish em força máxima. Ver
     [Finais como currículo](#finais-como-currículo).
+  - *Aberturas*: seu repertório, treinado lance a lance com repetição espaçada. Ver
+    [Repertório de aberturas](#repertório-de-aberturas).
   - *Revisão*: os erros, capivaradas e oportunidades perdidas das suas partidas
     analisadas viram cards de repetição espaçada (passo 5 do método de análise).
     Ver [Revisão espaçada](#revisão-espaçada).
@@ -158,6 +160,43 @@ aleatórios (que não podem bastar):
 python scripts/verify_drills.py
 ```
 
+### Repertório de aberturas
+
+O livro de aberturas é o do Lichess (`lichess-org/chess-openings`, CC0), com 3.865
+aberturas ECO em `chesscheck/data/openings/`. Os nomes são traduzidos para o
+português por `openings.translate` (famílias, variações e termos comuns; o nome em
+inglês fica em `name_en`). O nome de uma partida é o da posição nomeada mais funda da
+sequência, comparando posições (EPD), e por isso o mesmo nome sai em transposições.
+Um lance só recebe o rótulo `Book` se a posição está no livro e o lance não perde
+mais que um lance `Good`.
+
+Na aba *Exercícios › Aberturas* você monta o repertório:
+
+- busca uma abertura por nome (em português ou inglês) ou código ECO, ou digita uma
+  linha própria (SAN, com ou sem números de lance);
+- escolhe a cor e adiciona. Os seus lances viram nós de repetição espaçada (FSRS),
+  um por posição, compartilhados entre linhas que passam pela mesma posição;
+- duas linhas com lances diferentes seus na mesma posição são recusadas (o servidor
+  responde 409 e diz em que lance está o conflito).
+
+No treino, o app joga os lances do adversário e cobra os seus. Acerto de primeira,
+sem dica, é nota Good; erro ou dica é Again, e o lance volta logo. A próxima linha é a
+que tem mais lances vencidos; sem nada vencido, a menos treinada recentemente vira
+treino livre (sem nota).
+
+Ao analisar uma partida sua, a análise compara a abertura com o repertório da cor que
+você jogou. Ela aponta o primeiro lance em que você saiu dele e marca esse nó como
+Again, só na primeira vez que a partida é salva. Se o adversário saiu primeiro, ou a
+linha acabou, nada é cobrado.
+
+Para atualizar o livro (valida cabeçalho, códigos ECO e a legalidade de todos os
+lances antes de gravar):
+
+```bash
+python scripts/update_openings.py               # último commit de master
+python scripts/update_openings.py --commit <sha>
+```
+
 ### Puzzles
 
 Os puzzles de `chesscheck/data/puzzles.json` são gerados por `scripts/generate_puzzles.py`:
@@ -287,7 +326,7 @@ estiver instalado.
 | POST | `/api/classify` | classificação pura a partir de avaliações (sem engine) |
 | POST | `/api/evaluate` | avalia um FEN |
 | POST | `/api/analyze-move` | classifica um lance (`fen`, `move`) |
-| POST | `/api/analyze-game` | analisa um PGN inteiro: lances, CPL por lado, ponto de virada. Com `user_color`, salva a partida e cria os cards de revisão |
+| POST | `/api/analyze-game` | analisa um PGN inteiro: lances, CPL por lado, ponto de virada. Com `user_color`, salva a partida e cria os cards de revisão e compara a abertura com o repertório (`repertoire`) |
 | POST | `/api/coach` | explicação do Coach AI (payload da Seção 6.2) |
 | POST | `/api/play/state` | estado e lances legais (`start_fen` + `moves`) |
 | POST | `/api/play/move` | aplica seu lance (com classificação) e devolve a resposta da IA |
@@ -298,6 +337,13 @@ estiver instalado.
 | GET | `/api/puzzles/suggested` | puzzles não tentados perto do rating (`limit`, `theme` repetível) |
 | GET | `/api/puzzles/history` | últimas tentativas e rating depois de cada uma |
 | POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde e a avaliação julga o resultado |
+| GET | `/api/openings/search` | busca no livro ECO por nome ou código (`q`, `limit`); sem `q`, as linhas das trilhas |
+| GET | `/api/openings/name` | nome ECO de uma sequência (`moves`, SAN separados por espaço) |
+| GET | `/api/repertoire` | linhas do repertório e estatísticas por cor |
+| POST | `/api/repertoire/lines` | adiciona uma linha (`color`, `moves`, `name`); 409 se conflita com o repertório |
+| DELETE | `/api/repertoire/lines/{id}` | remove a linha e os nós que só ela usava |
+| GET | `/api/repertoire/next` | próxima linha a treinar (`color` opcional) |
+| POST | `/api/repertoire/lines/{id}/answer` | confere seu lance no ply `ply` e dá a nota FSRS do nó |
 | GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
 | GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
 | GET | `/api/review/cards` | todos os cards |
@@ -339,8 +385,9 @@ A especificação tem algumas inconsistências. Elas foram resolvidas assim:
 - **Permitir mate.** Um lance que permite mate forçado, quando o melhor lance o evitava,
   é sempre `Blunder`, mesmo em posição já perdida. A curva de Win% sozinha daria
   "Excellent" nesse caso.
-- **Book.** Usa um livro compacto em `chesscheck/openings.py`, com as linhas de repertório
-  da especificação. Para cobertura ECO completa, substitua `BOOK_LINES`.
+- **Book.** Usa o livro ECO completo do Lichess (ver
+  [Repertório de aberturas](#repertório-de-aberturas)). As linhas da especificação
+  (`BOOK_LINES`) ficam como sugestões e nome de reserva.
 - **CPL.** As avaliações são limitadas a ±1000 cp para que mates não distorçam a média.
 - **Coach AI.** O prompt mestre foi mantido. Foram acrescentados:
   - fatos do tabuleiro calculados por código (capturas, xeques, peças vulneráveis), para

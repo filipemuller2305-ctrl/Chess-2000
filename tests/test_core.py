@@ -118,8 +118,10 @@ def test_book_lines_are_legal(eco, name, line):
 
 def test_book_match():
     assert book_match(["e4", "e5", "Nf3", "Nc6", "Bc4"])[1] == "Jogo Italiano"
-    assert book_match(["d4", "d5", "Bf4"])[1] == "Sistema London"
-    assert book_match(["e4", "e5", "Qh5"]) is None
+    assert "Sistema London" in book_match(["d4", "d5", "Bf4"])[1]
+    # ECO completo: a Wayward Queen tem nome (o rótulo "Teoria" depende da avaliação).
+    assert "Wayward Queen" in book_match(["e4", "e5", "Qh5"])[1]
+    assert book_match(["e4", "e5", "Ke2", "Ke7"]) is None
 
 
 # ------------------------------------------------------------ curriculum ---
