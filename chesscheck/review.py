@@ -735,6 +735,8 @@ def _rows(counter: dict[str, int], total: int, names: dict[str, str]) -> list[di
 
 # Fração mínima de erros posicionais para recomendar os puzzles "sem tática".
 POSITIONAL_SHARE_FOR_QUIET = 0.25
+# Fração mínima de "permitiu uma tática" para recomendar o blunder check (CCAT).
+DEFENSIVE_SHARE_FOR_CCAT = 0.30
 
 
 def weaknesses(s: Session, user_id: int) -> dict:
@@ -844,6 +846,7 @@ def weaknesses(s: Session, user_id: int) -> dict:
         "by_motif": _rows(motifs, total, MOTIF_PT),
         "by_label": _rows(labels, total, {}),
         "recommendations": recommendations,
+        "ccat_blunder": bool(total) and kinds.get("tactical_defensive", 0) >= DEFENSIVE_SHARE_FOR_CCAT * total,
         "lessons": [{"id": lid, "title": LESSON_BY_ID[lid].title} for lid in rec_lessons],
         "endgame_drills": phases.get("endgame", 0) >= max(2, total // 4) if total else False,
     }

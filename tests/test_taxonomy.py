@@ -161,6 +161,7 @@ def test_weaknesses_profile(s):
     assert rec["lesson"] == "hanging" and w["headline"]["lesson"] == "hanging"
     assert [x["id"] for x in w["lessons"]] == ["hanging", "fork", "defense"]
     assert w["lessons"][0]["title"] == "Peças penduradas"
+    assert w["ccat_blunder"]  # 4 de 6 erros permitiram uma tática
 
 
 def test_recommendations_merge_motifs_with_same_puzzles(s):
@@ -192,7 +193,7 @@ def test_weaknesses_counts_repeated_errors(s):
 def test_weaknesses_empty(s):
     w = review.weaknesses(s, 1)
     assert w["total_errors"] == 0 and w["headline"] is None and not w["enough_data"]
-    assert w["lessons"] == []
+    assert w["lessons"] == [] and not w["ccat_blunder"]
 
 
 def test_puzzle_card_gets_tags(s):

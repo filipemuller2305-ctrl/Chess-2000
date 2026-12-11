@@ -252,6 +252,25 @@ class LessonProgress(Base):
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
+class CcatAttempt(Base):
+    """Primeira resposta a um item dos modos CCAT (Ameaças e Blunder check).
+
+    `ref` é o id do puzzle (Ameaças) ou do item do blunder check; `detail`
+    guarda o que errou (casas esquecidas, alarme falso, refutação achada...).
+    """
+
+    __tablename__ = "ccat_attempts"
+    __table_args__ = (UniqueConstraint("user_id", "mode", "ref", name="uq_ccat_user_mode_ref"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    mode: Mapped[str] = mapped_column(String(10))  # threats | blunder
+    ref: Mapped[str] = mapped_column(String(32))
+    correct: Mapped[bool] = mapped_column(Boolean)
+    detail: Mapped[dict] = mapped_column(JSON)
+    at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
 # ----------------------------------------------------------- conexão ------
 
 _lock = threading.Lock()

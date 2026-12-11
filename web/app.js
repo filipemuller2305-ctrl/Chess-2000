@@ -476,6 +476,8 @@ const ex = {
   rep: null, op: null,
   // lições: lista, lição aberta e etapa (exemplos ou prática)
   lessons: null, lesson: null, lsMode: "examples",
+  // CCAT: modo, estatísticas e as peças marcadas no modo Ameaças
+  ccat: { stats: null, marked: new Set(), stage: null },
 };
 
 const AUTO = "auto"; // valor do seletor de trilha para o modo "Para você"
@@ -493,6 +495,11 @@ function exInit() {
   $("ex-retry").onclick = () => ex.current && exStart(ex.current);
   $("ex-solution").onclick = exShowSolution;
   opInit();
+  ex.board.onSquareClick = ccatSquare;
+  document.querySelectorAll('input[name="ccat-mode"]').forEach((r) => r.addEventListener("change", () => {
+    ex.current = null; ccatDesc(); renderExList(); renderExStats(); exNext();
+  }));
+  $("ccat-train").onclick = () => openCcat("threats");
   if (window.matchMedia("(max-width: 980px)").matches) $("ex-list").closest("details").open = false;
 }
 
@@ -504,6 +511,7 @@ async function loadExercises() {
 async function exSelectSub(sub) {
   document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === sub));
   ex.sub = sub;
+  ex.board.clearArrows();
   if (sub !== "tactics") ex.filter = null;
   $("ex-rating").hidden = sub !== "tactics" || !ex.rating;
   renderExFilter();
@@ -514,6 +522,8 @@ async function exSelectSub(sub) {
   if (sub === "openings") { await loadRepertoire(); opSearch(); }
   $("ex-next").textContent = "Próximo ▶";
   if (sub === "lessons") { ex.lesson = null; await loadLessons(); }
+  $("ccat-tools").hidden = sub !== "ccat";
+  if (sub === "ccat") { ccatDesc(); await ccatLoadStats(); }
   renderExList(); renderExStats(); exNext();
 }
 
@@ -624,7 +634,211 @@ function exItems() {
   if (ex.sub === "drills") return endgameItems();
   if (ex.sub === "openings") return openingItems();
   if (ex.sub === "lessons") return lessonItems();
+  if (ex.sub === "ccat") return ccatItems();
   return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
+}
+
+// ----------------------------------------------------------------- CCAT --
+
+const ccatMode = () => radio("ccat-mode");
+
+const CCAT_DESC = {
+  threats: "Checagem defensiva: o adversário acabou de jogar. Marque as suas peças que ele ganharia se fosse a vez "
+    + "dele (atacadas sem defesa suficiente, ou por peça de menor valor) e diga se ele ameaça mate.",
+  blunder: "Último passo do CCAT: antes de soltar a peça, confira se o lance é seguro. Se não for, mostre a "
+    + "resposta do adversário que castiga.",
+};
+
+function ccatDesc() { $("ccat-desc").textContent = CCAT_DESC[ccatMode()]; }
+
+/** Abre Exercícios › CCAT no modo pedido. */
+async function openCcat(mode) {
+  if (!$("exercises").classList.contains("active")) switchTab("exercises");
+  try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  setRadio("ccat-mode", mode);
+  await exSelectSub("ccat");
+}
+
+async function ccatLoadStats() {
+  try { ex.ccat.stats = await api("/api/ccat/stats"); } catch (e) { toast(e.message); }
+}
+
+function ccatItems() {
+  const st = ex.ccat.stats && ex.ccat.stats[ccatMode()];
+  if (!st) return [];
+  return st.recent.map((r, i) => {
+    let label;
+    if (ccatMode() === "threats") {
+      const parts = [];
+      if (r.missed && r.missed.length) parts.push(`esqueceu ${r.missed.join(", ")}`);
+      if (r.extra && r.extra.length) parts.push(`marcou à toa ${r.extra.join(", ")}`);
+      if (r.mate_ok === false) parts.push("errou o mate");
+      label = parts.length ? parts.join(" · ") : `${r.threats} ameaça(s), todas vistas`;
+    } else {
+      label = r.correct ? (r.truth === "safe" ? "seguro: certo" : "inseguro: certo" + (r.refuted === true ? " · refutação achada" : r.refuted === false ? " · refutação não achada" : ""))
+        : r.truth === "safe" ? "alarme falso (era seguro)" : "deixou passar (não era seguro)";
+    }
+    return { kind: "ccat-hist", id: `h${i}`, correct: r.correct, label };
+  });
+}
+
+function ccatStart(item) {
+  ex.board.clearArrows();
+  ex.current = item; ex.done = false; ex.busy = false; ex.step = 0;
+  ex.startToken = (ex.startToken || 0) + 1;
+  $("ex-coach").hidden = true;
+  $("ex-next").textContent = "Próximo ▶";
+  $("ex-next").classList.remove("primary");
+  setStatus($("ex-result"), "");
+}
+
+async function ccatNext() {
+  if (ccatMode() === "threats") {
+    let p;
+    try { p = await api("/api/ccat/threats/next"); } catch (e) { toast(e.message); return; }
+    return ccatShow({ ...p, kind: "ccat", mode: "threats", id: "thr-" + p.ref });
+  }
+  let r;
+  try { r = await api("/api/ccat/blunder/next"); } catch (e) { toast(e.message); return; }
+  if (!r.item) {
+    ex.current = null; ex.ccat.stage = null;
+    ex.board.set({ fen: EMPTY_FEN });
+    $("ex-title").textContent = "CCAT · Blunder check";
+    $("ex-prompt").textContent = r.available ? "Você já respondeu todos os itens disponíveis. 👏"
+      : "A base do blunder check não está instalada (scripts/generate_blunder_checks.py).";
+    setStatus($("ex-result"), "");
+    return;
+  }
+  ccatShow({ ...r.item, kind: "ccat", mode: "blunder" });
+}
+
+/** Mostra um item do CCAT (também usado por "Recomeçar"; só a 1ª resposta conta). */
+function ccatShow(item) {
+  if (item.mode === "threats") {
+    const p = item;
+    ccatStart(item);
+    ex.ccat.marked = new Set(); ex.ccat.stage = "mark";
+    $("ex-solution").textContent = "✔ Conferir";
+    ex.board.set({ fen: p.fen, legal: [], lastMove: p.last_move || null, flipped: p.user_color === "black", interactive: false });
+    $("ex-title").textContent = "CCAT · Ameaças";
+    const mate = el("input", { type: "checkbox", id: "ccat-mate" });
+    $("ex-prompt").replaceChildren(
+      el("b", {}, "O adversário acabou de jogar. Se fosse a vez dele de novo, o que ele ganharia?"),
+      el("span", { class: "muted" }, " Clique nas suas peças (não peões) que ele captura com ganho. Clique de novo para desmarcar."),
+      el("div", { class: "ccat-ask" }, el("label", {}, mate, "Ele ameaça mate em 1"),
+        el("button", { class: "small-btn", onclick: ccatSubmitThreats }, "Conferir")));
+    return;
+  }
+  const it = item;
+  ccatStart(item);
+  ex.ccat.stage = "ask";
+  $("ex-solution").textContent = "💡 Dica";
+  ex.board.set({ fen: it.fen, legal: [], flipped: it.user_color === "black", interactive: false,
+    marks: { [it.move.slice(0, 2)]: "hint", [it.move.slice(2, 4)]: "hint" } });
+  ex.board.setArrows([it.move.slice(0, 4)]);
+  $("ex-title").textContent = `CCAT · Blunder check · ${it.rating}`;
+  $("ex-prompt").replaceChildren(
+    el("b", {}, `Você pensa em jogar ${it.san}. É seguro?`),
+    el("span", { class: "muted" }, " Imagine o lance feito e procure os xeques, capturas e ameaças do adversário."),
+    el("div", { class: "ccat-ask" },
+      el("button", { class: "small-btn", onclick: () => ccatAnswer(true) }, "✔ Seguro"),
+      el("button", { class: "small-btn", onclick: () => ccatAnswer(false) }, "✘ Não é seguro")));
+}
+
+function ccatHint(item) {
+  if (ex.ccat.stage === "ask") {
+    setStatus($("ex-result"), `💡 Depois de ${item.san}, o que ficou sem defesa? Que peça sua saiu de onde defendia algo? `
+      + "Quais xeques e capturas o adversário passa a ter?");
+  } else if (ex.ccat.stage === "refute") {
+    setStatus($("ex-result"), "💡 Comece pelos xeques e capturas. O lance que castiga costuma ser forçante.");
+  }
+}
+
+function ccatSquare(sq) {
+  const it = ex.current;
+  if (ex.sub !== "ccat" || !it || it.mode !== "threats" || ex.ccat.stage !== "mark") return;
+  const p = ex.board.pieceAt(sq);
+  const mine = p && (it.user_color === "white" ? p === p.toUpperCase() : p === p.toLowerCase());
+  if (!mine || "pPkK".includes(p)) return;
+  ex.ccat.marked.has(sq) ? ex.ccat.marked.delete(sq) : ex.ccat.marked.add(sq);
+  ex.board.marks = Object.fromEntries([...ex.ccat.marked].map((x) => [x, "danger"]));
+  ex.board.render();
+}
+
+async function ccatSubmitThreats() {
+  const it = ex.current;
+  if (!it || it.mode !== "threats" || ex.ccat.stage !== "mark") return;
+  const mate = $("ccat-mate") ? $("ccat-mate").checked : false;
+  let r;
+  try { r = await api("/api/ccat/threats/check", { ref: it.ref, marked: [...ex.ccat.marked], mate }); } catch (e) { toast(e.message); return; }
+  ex.ccat.stage = "done"; ex.done = true;
+  const marks = {};
+  for (const x of r.threats.pieces) marks[x.square] = r.missed.includes(x.square) ? "miss" : "good";
+  for (const sq of r.extra) marks[sq] = "extra";
+  ex.board.marks = marks; ex.board.render();
+  const lines = r.threats.pieces.map((x) => el("li", {},
+    `${r.missed.includes(x.square) ? "✘ esqueceu: " : "✔ "}${x.piece} em ${x.square}: ${x.attackers.join(" ou ")} ganha ${x.gain} ponto(s)`));
+  for (const sq of r.extra) lines.push(el("li", {}, `✘ ${sq} não estava em perigo: está defendida o bastante (ou não é atacada).`));
+  lines.push(el("li", {}, r.threats.mates.length ? `${r.mate_ok ? "✔" : "✘"} Ameaça de mate: ${r.threats.mates.join(", ")}`
+    : `${r.mate_ok ? "✔" : "✘"} Não havia ameaça de mate em 1.`));
+  if (!r.threats.pieces.length) lines.unshift(el("li", {}, "Nenhuma peça sua estava em perigo."));
+  setStatus($("ex-result"), r.correct ? "✔ Checagem completa!" : "✘ Faltou algo na checagem:", r.correct ? "ok" : "error");
+  $("ex-result").append(el("ul", { class: "ccat-list" }, ...lines));
+  r.correct ? Sound.good() : Sound.bad();
+  exFlash(r.correct);
+  $("ex-next").classList.add("primary");
+  activity.add({ type: "ccat", ok: r.correct, text: `CCAT ameaças ${r.correct ? "✔" : "✘"}` });
+  await ccatLoadStats(); renderExList(); renderExStats();
+}
+
+const fmtEval = (cp) => Math.abs(cp) >= 50000 ? (cp > 0 ? "mate a favor" : "mate contra") : (cp > 0 ? "+" : "") + (cp / 100).toFixed(1);
+
+function ccatVerdictText(v, correct) {
+  const evals = `Avaliação: ${fmtEval(v.eval_before)} antes, ${fmtEval(v.eval_after)} depois do lance.`;
+  const line = v.line_san && v.line_san.length ? ` Linha: ${v.line_san.join(" ")}.` : "";
+  if (v.safe) return (correct ? "✔ Seguro. " : "✘ Alarme falso: o lance é seguro. ") + `Nenhuma resposta ganha material.${line} ${evals}`;
+  return (correct ? "" : "✘ Não é seguro! ") + `${v.refutation_san} castiga.${line} ${evals}`;
+}
+
+async function ccatAnswer(safe) {
+  const it = ex.current;
+  if (!it || it.mode !== "blunder" || ex.ccat.stage !== "ask" || ex.busy) return;
+  ex.busy = true;
+  let r;
+  try { r = await api(`/api/ccat/blunder/${it.id}/answer`, { safe }); } catch (e) { toast(e.message); ex.busy = false; return; }
+  ex.busy = false;
+  // O candidato é jogado no tabuleiro.
+  ex.board.setArrows([]);
+  if (r.refute) {
+    ex.ccat.stage = "refute";
+    Sound.good();
+    ex.board.set({ fen: r.fen, legal: r.legal_moves, lastMove: it.move, interactive: true, flipped: ex.board.flipped, check: r.is_check });
+    setStatus($("ex-result"), `✔ Certo, ${it.san} não é seguro. Agora mostre por quê: jogue o lance do adversário que castiga.`, "ok");
+    return;
+  }
+  ex.ccat.stage = "done"; ex.done = true;
+  const { capture } = ex.board.applyMoveVisual(it.move);
+  capture ? Sound.capture() : Sound.move();
+  setStatus($("ex-result"), ccatVerdictText(r.verdict, r.correct), r.correct ? "ok" : "error");
+  r.correct ? Sound.good() : Sound.bad();
+  exFlash(r.correct);
+  $("ex-next").classList.add("primary");
+  activity.add({ type: "ccat", ok: r.correct, text: `Blunder check ${it.san} ${r.correct ? "✔" : "✘"}` });
+  await ccatLoadStats(); renderExList(); renderExStats();
+}
+
+async function ccatRefute(item, uci) {
+  if (ex.ccat.stage !== "refute") return;
+  const r = await api(`/api/ccat/blunder/${item.id}/refute`, { move: uci });
+  ex.ccat.stage = "done"; ex.done = true;
+  ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: uci });
+  setStatus($("ex-result"), (r.found ? `✔ Isso: ${r.played_san}. ` : `✘ ${r.played_san} não castiga. `) + ccatVerdictText(r.verdict, true),
+    r.found ? "ok" : "error");
+  r.found ? Sound.good() : Sound.bad();
+  exFlash(r.found);
+  $("ex-next").classList.add("primary");
+  activity.add({ type: "ccat", ok: r.found, text: `Blunder check ${item.san}: refutação ${r.found ? "✔" : "✘"}` });
+  await ccatLoadStats(); renderExList(); renderExStats();
 }
 
 // --------------------------------------------------------------- lições --
@@ -1031,6 +1245,10 @@ function renderExList() {
       list.replaceChildren(lessonHead(), el("p", { class: "muted" }, "Ainda não há puzzles deste tema na sua base de puzzles."));
       return;
     }
+    if (ex.sub === "ccat") {
+      list.replaceChildren(el("p", { class: "muted" }, "Suas respostas aparecem aqui."));
+      return;
+    }
     list.replaceChildren(el("p", { class: "muted" }, ex.sub === "openings"
       ? "Nenhuma linha ainda. Busque uma abertura acima (ou digite uma linha própria) e adicione ao seu repertório."
       : ex.sub === "review"
@@ -1051,6 +1269,10 @@ function renderExList() {
   }
   list.replaceChildren(...rows.map((it) => {
     if (it instanceof Node) return it;
+    if (it.kind === "ccat-hist") {
+      return el("div", { class: "exitem" }, el("span", { class: it.correct ? "ok" : "warn" }, it.correct ? "✔" : "✘"),
+        el("span", {}, it.label));
+    }
     if (it.kind === "lesson") {
       const pr = it.progress;
       const icon = pr && pr.completed_at ? "✔" : it.recommended ? "★" : "○";
@@ -1100,6 +1322,19 @@ function renderExStats() {
       + (st.retention_30d != null ? ` · retenção (30 dias) ${st.retention_30d}%` : "")
       + (st.suspended ? ` · ${st.suspended} ponto(s) cego(s)` : "") : "";
     $("ex-streak").hidden = true;
+    return;
+  }
+  if (ex.sub === "ccat") {
+    $("ex-streak").hidden = true;
+    const st = ex.ccat.stats && ex.ccat.stats[ccatMode()];
+    $("ex-progress").style.width = st && st.recent_accuracy != null ? st.recent_accuracy + "%" : "0";
+    if (!st || !st.answered) { $("ex-stats").textContent = ""; return; }
+    let txt = `${st.correct}/${st.answered} certas · últimas 20: ${st.recent_accuracy}%`;
+    if (ccatMode() === "blunder") {
+      txt += ` · deixou passar ${st.missed} · alarmes falsos ${st.false_alarms}`;
+      if (st.refutations_tried) txt += ` · refutações achadas ${st.refutations_found}/${st.refutations_tried}`;
+    }
+    $("ex-stats").textContent = txt;
     return;
   }
   if (ex.sub === "lessons") {
@@ -1170,6 +1405,7 @@ function exSave(item, first) {
 async function exNext() {
   if (ex.sub === "openings") return opNext();
   if (ex.sub === "lessons") return lsNext();
+  if (ex.sub === "ccat") return ccatNext();
   if (exSuggestMode() && (!ex.suggest || ex.suggest.stale)) {
     await refreshSuggest();
     ex.current = null;
@@ -1237,6 +1473,7 @@ async function exStart(item) {
   }
   if (item.kind === "line") return opStart(item);
   if (item.kind === "lesson") return lsOpen(item.lessonId);
+  if (item.kind === "ccat") return ccatShow(item);
   $("ex-next").textContent = "Próximo ▶";
   ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
   ex.fen = item.fen;
@@ -1295,6 +1532,7 @@ async function exUserMove(uci) {
     else if (item.kind === "drill") await exDrillMove(item, uci);
     else if (item.kind === "line") await opMove(item, uci, prev);
     else if (item.kind === "example") await lsMove(item, uci, prev);
+    else if (item.kind === "ccat") await ccatRefute(item, uci);
     else await exCardMove(item, uci, prev);
   } catch (e) {
     toast(e.message);
@@ -1520,6 +1758,7 @@ async function exShowSolution() {
   if (item.kind === "card") return cardHint(item);
   if (item.kind === "line") return opHint(item);
   if (item.kind === "example") return lsReveal(item);
+  if (item.kind === "ccat") return item.mode === "threats" ? ccatSubmitThreats() : ccatHint(item);
   if (item.kind === "puzzle") markPuzzleMissed(item);
   ex.failed = true;
   if (item.kind === "puzzle") {
@@ -1911,6 +2150,7 @@ async function renderHomeWeak() {
     const actions = w.recommendations.filter((r) => r.puzzles).map((r) =>
       el("button", { onclick: () => trainMotif(r.label, r.themes) }, `Treinar: ${r.label} (${r.puzzles})`));
     for (const l of w.lessons || []) actions.push(el("button", { onclick: () => openLesson(l.id) }, `📖 Lição: ${l.title}`));
+    if (w.ccat_blunder) actions.push(el("button", { onclick: () => openCcat("blunder") }, "🛡 Treinar blunder check"));
     if (w.endgame_drills) actions.push(el("button", { onclick: async () => { switchTab("exercises"); await exSelectSub("drills"); } }, "Treinar finais"));
     if (actions.length) body.push(el("div", { class: "weak-actions" }, ...actions));
   }

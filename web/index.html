@@ -121,6 +121,7 @@
               <li>Deixei alguma peça desprotegida?</li>
               <li>Cheques, Capturas, Ataques e Ameaças a meu favor?</li>
             </ol>
+            <button id="ccat-train" class="small-btn">Treinar a checagem (Exercícios › CCAT)</button>
           </details>
         </div>
       </div>
@@ -132,6 +133,7 @@
         <button class="subtab active" data-sub="tactics">Táticas</button>
         <button class="subtab" data-sub="lessons">Lições</button>
         <button class="subtab" data-sub="drills">Finais</button>
+        <button class="subtab" data-sub="ccat">CCAT</button>
         <button class="subtab" data-sub="openings">Aberturas</button>
         <button class="subtab" data-sub="review">Revisão</button>
         <label id="ex-track-wrap" class="inline">Trilha <select id="ex-track"></select></label>
@@ -159,6 +161,13 @@
         </div>
         <details class="card ex-list-card" open>
           <summary><h3>Lista</h3></summary>
+          <div id="ccat-tools" class="op-tools" hidden>
+            <div class="seg" role="radiogroup" aria-label="Modo CCAT">
+              <label><input type="radio" name="ccat-mode" value="threats" checked><span>Ameaças</span></label>
+              <label><input type="radio" name="ccat-mode" value="blunder"><span>Blunder check</span></label>
+            </div>
+            <p id="ccat-desc" class="muted small"></p>
+          </div>
           <div id="op-tools" class="op-tools" hidden>
             <div class="seg" role="radiogroup" aria-label="Eu jogo de">
               <label><input type="radio" name="op-color" value="white" checked><span>Brancas</span></label>

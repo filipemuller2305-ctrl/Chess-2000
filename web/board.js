@@ -173,6 +173,12 @@ class ChessBoard {
     svg.replaceChildren(g);
   }
 
+  /** Desenha setas fixas (ex.: o lance candidato), como as do botão direito. */
+  setArrows(list) {
+    this.arrows = [...list];
+    this._drawArrows();
+  }
+
   clearArrows() {
     if (!this.arrows.length && !this.circles.size) return;
     this.arrows = []; this.circles.clear();
@@ -196,7 +202,11 @@ class ChessBoard {
       return;
     }
     if (e.button === 0) this.clearArrows();
-    if (!this.interactive) return;
+    if (!this.interactive) {
+      // Fora do modo de lance, o clique numa casa pode marcar a casa (treino CCAT).
+      if (e.button === 0 && name && this.onSquareClick) this.onSquareClick(name);
+      return;
+    }
     if (!name) return;
     if (this.selected && this.selected !== name && this._tryMove(this.selected, name)) return;
     const hasMoves = this.legal.some((m) => m.startsWith(name));

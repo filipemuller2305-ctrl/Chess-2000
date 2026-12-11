@@ -22,11 +22,13 @@ Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
   vai de 400 a 3200 Elo. Cada lance seu pode ser classificado na hora, com o melhor lance
   e um botão para pedir a explicação ao Coach. Ao fim, um botão leva a partida para a
   análise completa.
-- **Exercícios.** Cinco tipos:
+- **Exercícios.** Seis tipos:
   - *Táticas*: puzzles por trilha. O acerto de primeira é medido por trilha e entra na
     métrica de aprovação (trilhas 2 e 5).
   - *Lições*: uma por tema da taxonomia de erros, com explicação, 3 exemplos e 10
     puzzles. Ver [Lições temáticas](#lições-temáticas).
+  - *CCAT*: treino da checagem defensiva antes de cada lance (modos Ameaças e Blunder
+    check). Ver [Treino CCAT](#treino-ccat).
   - *Finais*: currículo de drills jogados contra o Stockfish em força máxima. Ver
     [Finais como currículo](#finais-como-currículo).
   - *Aberturas*: seu repertório, treinado lance a lance com repetição espaçada. Ver
@@ -161,6 +163,38 @@ Lichess, e o script confere que continuam iguais ao puzzle original:
 
 ```bash
 python scripts/verify_lessons.py
+```
+
+### Treino CCAT
+
+O protocolo CCAT (Cheques, Capturas, Ataques, Ameaças) da especificação tem uma parte
+ofensiva, que os puzzles já treinam, e uma checagem defensiva, que é onde o jogador até
+1600 mais erra. A aba *Exercícios › CCAT* (`chesscheck/ccat.py`) treina essa parte em
+dois modos:
+
+- **Ameaças.** Numa posição de partida, logo depois do lance do adversário, você marca
+  no tabuleiro as suas peças (não peões) que ele ganharia se fosse a vez dele, e diz se
+  ele ameaça mate em 1. A correção é calculada sem engine: lance nulo, troca estática
+  (SEE, que respeita cravadas) em cada peça e procura de mate em 1. O resultado mostra
+  as peças esquecidas, as marcadas sem motivo e quem captura cada uma. As posições
+  variam entre nenhuma, uma e várias ameaças, para a resposta não seguir um padrão.
+- **Blunder check.** O app mostra um lance candidato e pergunta se ele é seguro. Se não
+  for, você ainda tem de achar a resposta do adversário que castiga. Os itens
+  (`chesscheck/data/blunder_checks.json`) vêm da base do Lichess, na posição *antes* do
+  erro que originou cada puzzle: o candidato inseguro é o erro real da partida, e o
+  seguro é um dos melhores lances da engine (de preferência uma captura ou um xeque, para
+  "capturar é perigoso" não virar pista). Todos foram conferidos pelo Stockfish:
+  inseguro perde pelo menos 200 cp em relação ao melhor lance; seguro perde no máximo
+  40 cp. Os itens são escolhidos perto do seu rating tático.
+
+Só a primeira resposta a cada item conta. As estatísticas separam os dois erros do
+blunder check: deixar passar um lance ruim e dar alarme falso. Quando mais de 30% dos
+erros das suas partidas são "permitiu uma tática", o painel de fraquezas recomenda o
+blunder check. Para gerar de novo a base (precisa do CSV do Lichess, ~6 minutos por
+trilha com 3 processos):
+
+```bash
+python scripts/generate_blunder_checks.py lichess_db_puzzle.csv.zst --per-track 60
 ```
 
 ### Finais como currículo
@@ -377,6 +411,12 @@ estiver instalado.
 | GET | `/api/lessons/{id}` | explicação, exemplos (com solução) e os 10 puzzles da prática (sem solução) |
 | POST | `/api/lessons/{id}/examples/{i}/check` | confere um lance num exemplo (não mexe no rating) |
 | POST | `/api/lessons/{id}/new-set` | sorteia outro conjunto de prática |
+| GET | `/api/ccat/threats/next` | posição para o modo Ameaças (sem a resposta) |
+| POST | `/api/ccat/threats/check` | confere as peças marcadas (`marked`) e a ameaça de mate (`mate`) |
+| GET | `/api/ccat/blunder/next` | posição e lance candidato perto do rating tático |
+| POST | `/api/ccat/blunder/{id}/answer` | "é seguro?" (`safe`); se acertou que não é, abre a etapa da refutação |
+| POST | `/api/ccat/blunder/{id}/refute` | confere a resposta do adversário que castiga o candidato |
+| GET | `/api/ccat/stats` | acertos por modo, lances ruins deixados passar e alarmes falsos |
 | GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
 | GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
 | GET | `/api/review/cards` | todos os cards |

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import curriculum, endgames, exercises, lessons, openings, puzzle_rating, repertoire, review
+from . import ccat, curriculum, endgames, exercises, lessons, openings, puzzle_rating, repertoire, review
 from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
@@ -764,6 +764,70 @@ def new_lesson_set(lesson_id: str, s: Session = Depends(get_session), user: int 
     """Sorteia outro conjunto de prática (primeiro os puzzles ainda não tentados)."""
     _lesson_or_404(lesson_id)
     return lessons.detail(s, user, lesson_id, new_set=True)
+
+
+class ThreatsCheckIn(BaseModel):
+    ref: str
+    marked: list[str] = Field(default_factory=list, max_length=16)
+    mate: bool = False
+
+
+class BlunderAnswerIn(BaseModel):
+    safe: bool
+
+
+class BlunderRefuteIn(BaseModel):
+    move: str = Field(min_length=4, max_length=5)
+
+
+def _ccat_call(fn, *args):
+    try:
+        return fn(*args)
+    except ccat.CcatError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.get("/api/ccat/threats/next")
+def ccat_threats_next(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Posição para o modo Ameaças (sem a resposta)."""
+    return _ccat_call(ccat.pick_threat_position, user, ccat.answered_count(s, user, "threats"))
+
+
+@app.post("/api/ccat/threats/check")
+def ccat_threats_check(body: ThreatsCheckIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Confere as peças marcadas e a ameaça de mate; mostra todas as ameaças."""
+    if exercises.get_puzzle(body.ref) is None:
+        raise HTTPException(404, "Posição não encontrada.")
+    return _ccat_call(ccat.check_threats, s, user, body.ref, body.marked, body.mate)
+
+
+@app.get("/api/ccat/blunder/next")
+def ccat_blunder_next(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Posição e lance candidato perto do rating tático (sem dizer se é seguro)."""
+    rating = puzzle_rating.get_rating(s, user)["rating"]
+    return {"item": ccat.pick_blunder(s, user, rating), "available": len(ccat.blunder_items())}
+
+
+@app.post("/api/ccat/blunder/{item_id}/answer")
+def ccat_blunder_answer(item_id: str, body: BlunderAnswerIn, s: Session = Depends(get_session),
+                        user: int = Depends(current_user)) -> dict:
+    if ccat.get_blunder_item(item_id) is None:
+        raise HTTPException(404, "Item não encontrado.")
+    return _ccat_call(ccat.answer_blunder, s, user, item_id, body.safe)
+
+
+@app.post("/api/ccat/blunder/{item_id}/refute")
+def ccat_blunder_refute(item_id: str, body: BlunderRefuteIn, s: Session = Depends(get_session),
+                        user: int = Depends(current_user)) -> dict:
+    if ccat.get_blunder_item(item_id) is None:
+        raise HTTPException(404, "Item não encontrado.")
+    return _ccat_call(ccat.refute_blunder, s, user, item_id, body.move)
+
+
+@app.get("/api/ccat/stats")
+def ccat_stats(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Acertos por modo; no blunder check, lances ruins deixados passar e alarmes falsos."""
+    return ccat.stats(s, user)
 
 
 # ------------------------------------------------- estado do jogador ------
