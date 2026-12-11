@@ -793,11 +793,14 @@ async function ccatSubmitThreats() {
 
 const fmtEval = (cp) => Math.abs(cp) >= 50000 ? (cp > 0 ? "mate a favor" : "mate contra") : (cp > 0 ? "+" : "") + (cp / 100).toFixed(1);
 
-function ccatVerdictText(v, correct) {
-  const evals = `Avaliação: ${fmtEval(v.eval_before)} antes, ${fmtEval(v.eval_after)} depois do lance.`;
+function ccatLineText(v) {
   const line = v.line_san && v.line_san.length ? ` Linha: ${v.line_san.join(" ")}.` : "";
-  if (v.safe) return (correct ? "✔ Seguro. " : "✘ Alarme falso: o lance é seguro. ") + `Nenhuma resposta ganha material.${line} ${evals}`;
-  return (correct ? "" : "✘ Não é seguro! ") + `${v.refutation_san} castiga.${line} ${evals}`;
+  return `${line} Avaliação: ${fmtEval(v.eval_before)} antes, ${fmtEval(v.eval_after)} depois do lance.`;
+}
+
+function ccatVerdictText(v, correct) {
+  if (v.safe) return (correct ? "✔ Seguro. " : "✘ Alarme falso: o lance é seguro. ") + "Nenhuma resposta ganha material." + ccatLineText(v);
+  return (correct ? "" : "✘ Não é seguro! ") + `${v.refutation_san} castiga.` + ccatLineText(v);
 }
 
 async function ccatAnswer(safe) {
@@ -832,7 +835,11 @@ async function ccatRefute(item, uci) {
   const r = await api(`/api/ccat/blunder/${item.id}/refute`, { move: uci });
   ex.ccat.stage = "done"; ex.done = true;
   ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: uci });
-  setStatus($("ex-result"), (r.found ? `✔ Isso: ${r.played_san}. ` : `✘ ${r.played_san} não castiga. `) + ccatVerdictText(r.verdict, true),
+  setStatus($("ex-result"), r.found
+    ? `✔ Isso, ${r.played_san} castiga.`
+      + (r.played_san !== r.verdict.refutation_san ? ` O motor indica ${r.verdict.refutation_san}.` : "")
+      + ccatLineText(r.verdict)
+    : `✘ ${r.played_san} não castiga. ` + ccatVerdictText(r.verdict, true),
     r.found ? "ok" : "error");
   r.found ? Sound.good() : Sound.bad();
   exFlash(r.found);

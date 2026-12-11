@@ -190,8 +190,8 @@ dois modos:
 Só a primeira resposta a cada item conta. As estatísticas separam os dois erros do
 blunder check: deixar passar um lance ruim e dar alarme falso. Quando mais de 30% dos
 erros das suas partidas são "permitiu uma tática", o painel de fraquezas recomenda o
-blunder check. Para gerar de novo a base (precisa do CSV do Lichess, ~6 minutos por
-trilha com 3 processos):
+blunder check. Para gerar de novo a base (precisa do CSV do Lichess; a base atual, com
+720 itens, levou ~25 minutos com 3 processos):
 
 ```bash
 python scripts/generate_blunder_checks.py lichess_db_puzzle.csv.zst --per-track 60

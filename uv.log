@@ -1,0 +1,60 @@
+INFO:     Started server process [3201]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+INFO:     127.0.0.1:56902 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56902 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56928 - "GET /static/app.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /static/board.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56928 - "GET /api/taxonomy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/user/state HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/exercises HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/puzzles/suggested?limit=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "POST /api/play/state HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/threats/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "POST /api/ccat/blunder/BUpygNu/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "POST /api/ccat/blunder/BUpygNu/refute HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "POST /api/ccat/blunder/BiloS4u/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "POST /api/ccat/blunder/BiloS4u/refute HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56916 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52274 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52274 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "GET /static/app.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /static/board.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/taxonomy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "GET /api/user/state HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "GET /api/exercises HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "GET /api/puzzles/suggested?limit=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "POST /api/play/state HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/exercises HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/threats/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "POST /api/ccat/blunder/Btd8vsu/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "POST /api/ccat/blunder/Btd8vsu/refute HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "POST /api/ccat/blunder/BMafq0s/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "POST /api/ccat/blunder/BWCCtjs/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "POST /api/ccat/blunder/BcGyrgs/answer HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "PUT /api/user/state/log HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52278 - "GET /api/ccat/blunder/next HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3201]
