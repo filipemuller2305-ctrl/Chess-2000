@@ -709,8 +709,7 @@ async function exStart(item) {
   const side = userWhite ? "Brancas" : "Pretas";
   if (item.kind === "puzzle") {
     $("ex-title").textContent = item.themes.join(" · ");
-    $("ex-prompt").replaceChildren(el("b", {}, item.mate_in ? `${side} jogam e dão mate em ${item.mate_in}.`
-      : `${side} jogam e ganham material.`),
+    $("ex-prompt").replaceChildren(el("b", {}, puzzleGoal(item, side)),
       el("span", { class: "muted" }, ` ${item.user_moves} lance${item.user_moves > 1 ? "s" : ""} seu${item.user_moves > 1 ? "s" : ""}.`));
   } else if (item.kind === "drill") {
     $("ex-title").textContent = item.title;
@@ -721,7 +720,7 @@ async function exStart(item) {
     const free = item.due_now ? "" : " (Treino livre: este card não está vencido e não conta na revisão.)";
     if (item.source === "puzzle") {
       $("ex-title").textContent = `Revisão · puzzle ${item.puzzle_id}`;
-      $("ex-prompt").replaceChildren(el("b", {}, item.mate_in ? `${side} jogam e dão mate em ${item.mate_in}.` : `${side} jogam e ganham material.`),
+      $("ex-prompt").replaceChildren(el("b", {}, puzzleGoal(item, side)),
         el("span", { class: "muted" }, ` Você errou este puzzle antes.${cont}${free}`));
     } else {
       $("ex-title").textContent = `Revisão · da sua partida` + (item.move_number ? ` (lance ${item.move_number})` : "");
@@ -751,6 +750,13 @@ async function exUserMove(uci) {
   } finally {
     ex.busy = false;
   }
+}
+
+function puzzleGoal(item, side) {
+  if (item.mate_in) return `${side} jogam e dão mate em ${item.mate_in}.`;
+  if (item.goal === "equality") return `${side} jogam e salvam a posição.`;
+  if (item.goal === "advantage") return `${side} jogam e ganham vantagem.`;
+  return `${side} jogam e ganham material.`;
 }
 
 /** Puzzle errado na primeira tentativa vira card de revisão. */

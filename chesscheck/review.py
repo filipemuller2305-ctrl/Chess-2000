@@ -332,6 +332,7 @@ def add_puzzle_card(s: Session, user_id: int, puzzle: dict, now: datetime | None
         meta={
             "themes": puzzle.get("themes", []),
             "mate_in": puzzle.get("mate_in"),
+            "goal": puzzle.get("goal"),
             "last_move": puzzle.get("last_move"),
             "track": puzzle.get("track"),
             "tags": puzzle_tags(puzzle).to_dict(),
@@ -475,6 +476,7 @@ def public_card(card: Card, now: datetime, in_queue: bool = False) -> dict:
         "move_number": meta.get("move_number"),
         "themes": meta.get("themes"),
         "mate_in": meta.get("mate_in"),
+        "goal": meta.get("goal"),
         "last_move": meta.get("last_move"),
         "puzzle_id": card.ref if card.source == "puzzle" else None,
         "tags": meta.get("tags"),

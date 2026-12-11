@@ -15,16 +15,48 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 
 # --------------------------------------------------------------- puzzles ---
 
+LOCAL_PATH = DATA_DIR / "puzzles.json"
+# Gerado por scripts/import_lichess_puzzles.py (opcional).
+LICHESS_PATH = DATA_DIR / "lichess_puzzles.json"
+
+
+def _goal(p: dict) -> str:
+    """mate | material (puzzles locais) | advantage | equality (Lichess)."""
+    return p.get("goal") or ("mate" if p.get("mate_in") else "material")
+
+
 @lru_cache(maxsize=1)
 def load_puzzles() -> list[dict]:
-    path = DATA_DIR / "puzzles.json"
-    if not path.exists():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    """Puzzles locais (gerados pelo Stockfish) + os do Lichess, se importados."""
+    puzzles: list[dict] = []
+    if LOCAL_PATH.exists():
+        puzzles += json.loads(LOCAL_PATH.read_text(encoding="utf-8"))
+    if LICHESS_PATH.exists():
+        data = json.loads(LICHESS_PATH.read_text(encoding="utf-8"))
+        puzzles += data["puzzles"] if isinstance(data, dict) else data
+    seen: set[str] = set()
+    out = []
+    for p in puzzles:
+        if p["id"] in seen:
+            continue
+        seen.add(p["id"])
+        out.append({**p, "goal": _goal(p), "source": p.get("source", "local")})
+    return out
+
+
+@lru_cache(maxsize=1)
+def _puzzle_index() -> dict[str, dict]:
+    return {p["id"]: p for p in load_puzzles()}
 
 
 def get_puzzle(puzzle_id: str) -> dict | None:
-    return next((p for p in load_puzzles() if p["id"] == puzzle_id), None)
+    return _puzzle_index().get(puzzle_id)
+
+
+def reload_puzzles() -> None:
+    """Esquece o cache (testes ou depois de importar puzzles novos)."""
+    load_puzzles.cache_clear()
+    _puzzle_index.cache_clear()
 
 
 def public_puzzle(p: dict) -> dict:
@@ -39,6 +71,9 @@ def public_puzzle(p: dict) -> dict:
         "user_color": "white" if board.turn == chess.WHITE else "black",
         "user_moves": (len(p["solution"]) + 1) // 2,
         "mate_in": p.get("mate_in"),
+        "goal": p.get("goal") or _goal(p),
+        "rating": p.get("rating"),
+        "source": p.get("source", "local"),
     }
 
 

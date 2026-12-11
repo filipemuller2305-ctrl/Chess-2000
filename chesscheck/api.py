@@ -10,6 +10,7 @@ from typing import Literal
 
 import chess
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -27,6 +28,8 @@ from .winprob import centipawns_to_win_pct
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 app = FastAPI(title="ChessCheck 2000", version="0.1.0")
+# Respostas grandes (lista de puzzles com a base do Lichess) vão comprimidas.
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 
 
 # ---------------------------------------------------------------- modelos ---

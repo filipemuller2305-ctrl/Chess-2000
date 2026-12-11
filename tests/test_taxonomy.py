@@ -167,7 +167,8 @@ def test_recommendations_merge_motifs_with_same_puzzles(s):
     s.commit()
     recs = review.weaknesses(s, 1)["recommendations"]
     assert [r["label"] for r in recs] == ["Peça pendurada / Peça desprotegida", "Ataque descoberto"]
-    assert recs[1]["themes"] == [] and recs[1]["puzzles"] == 0
+    # Os temas existem (puzzles do Lichess), mas não há puzzles locais com eles.
+    assert recs[1]["themes"] == ["Ataque descoberto", "Xeque duplo"] and recs[1]["puzzles"] == 0
 
 
 def test_weaknesses_counts_repeated_errors(s):

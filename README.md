@@ -143,6 +143,31 @@ Os puzzles de `chesscheck/data/puzzles.json` são gerados por `scripts/generate_
 4. A trilha 1 recebe os mates em 1 e as peças penduradas. As demais trilhas são
    distribuídas por dificuldade relativa: número de lances, sacrifício, lance silencioso.
 
+#### Puzzles do Lichess (opcional)
+
+A base pública do Lichess (licença CC0) pode ser somada aos puzzles locais. Os
+puzzles dela têm rating, temas padronizados (cravada, espeto, desvio, lance
+tranquilo...) e objetivo: dar mate, ganhar vantagem ou salvar a posição.
+
+1. Baixe `lichess_db_puzzle.csv.zst` em https://database.lichess.org/#puzzles (~250 MB).
+2. Gere o subconjunto filtrado. Ele fica em `chesscheck/data/lichess_puzzles.json`, com
+   cerca de 1 a 2 MB, e deve ir para o repositório:
+
+   ```bash
+   pip install zstandard
+   python scripts/import_lichess_puzzles.py lichess_db_puzzle.csv.zst
+   ```
+
+Critérios da seleção (`chesscheck/lichess.py`):
+- popularidade ≥ 85, pelo menos 500 jogadas e desvio de rating ≤ 80;
+- rating entre 600 e 2400, com a trilha definida pelo rating;
+- até 800 puzzles por trilha (`--per-track`), intercalando grupos de temas: mate,
+  garfo, cravada/espeto, descoberto, peça pendurada, promoção, combinação, lance
+  tranquilo e final.
+
+Cada linha é validada lance a lance. Um puzzle de mate que não termina em mate é
+descartado. Sem o arquivo, o app usa só os puzzles locais.
+
 Na resolução, vale o lance da solução ou qualquer lance que dê mate. Para gerar mais:
 
 ```bash
