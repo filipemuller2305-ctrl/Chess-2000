@@ -155,3 +155,27 @@ def test_without_lichess_file_only_local(monkeypatch, tmp_path):
     finally:
         monkeypatch.undo()
         exercises.reload_puzzles()
+
+
+REAL_FILE = Path(exercises.__file__).resolve().parent / "data" / "lichess_puzzles.json"
+
+
+@pytest.mark.skipif(not REAL_FILE.exists(), reason="base do Lichess não importada")
+def test_real_lichess_file_is_valid():
+    import chess
+
+    data = json.loads(REAL_FILE.read_text(encoding="utf-8"))
+    puzzles = data["puzzles"]
+    assert data["license"] == "CC0" and data["count"] == len(puzzles) > 0
+    assert len({p["id"] for p in puzzles}) == len(puzzles)
+    for p in puzzles:
+        assert p["id"].startswith("L") and p["source"] == "lichess"
+        assert 1 <= p["track"] <= 6 and p["track"] == lichess.track_for(p["rating"])
+        assert p["goal"] in ("mate", "advantage", "equality") and p["themes"]
+        board = chess.Board(p["fen"])
+        for uci in p["solution"]:
+            mv = chess.Move.from_uci(uci)
+            assert mv in board.legal_moves, p["id"]
+            board.push(mv)
+        if p["goal"] == "mate":
+            assert board.is_checkmate(), p["id"]
