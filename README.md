@@ -358,13 +358,22 @@ sudo apt-get install stockfish        # ou defina STOCKFISH_PATH
 uvicorn chesscheck.api:app --reload   # abra http://localhost:8000
 ```
 
-No Windows (PowerShell), aponte para o `.exe` do Stockfish baixado de
-https://stockfishchess.org/download/ e use `python -m uvicorn`:
+No Windows, baixe o Stockfish em https://stockfishchess.org/download/ e descompacte
+o zip na pasta `engines/` do projeto (ela fica fora do git). O app procura o `.exe`
+lá dentro, inclusive em subpastas. Depois rode, no PowerShell:
 
 ```powershell
-$env:STOCKFISH_PATH="C:\caminho\stockfish-windows-x86-64-avx2.exe"
 python -m uvicorn chesscheck.api:app
 ```
+
+Também dá para apontar `STOCKFISH_PATH` para o `.exe` ou para a pasta que o contém.
+A variável vale só para a janela do PowerShell em que foi definida:
+
+```powershell
+$env:STOCKFISH_PATH="C:\caminho\stockfish"
+```
+
+Ordem de busca: `STOCKFISH_PATH`, `PATH`, `engines/`, `/usr/games` e `/usr/local/bin`.
 
 Testes: `python -m pytest`. Os testes de integração são ignorados se o Stockfish não
 estiver instalado.
@@ -373,7 +382,7 @@ estiver instalado.
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `STOCKFISH_PATH` | auto (`PATH`, `/usr/games`) | binário do Stockfish |
+| `STOCKFISH_PATH` | auto (`PATH`, `engines/`, `/usr/games`) | binário do Stockfish ou pasta que o contém |
 | `CHESSCHECK_DEPTH` | `20` | profundidade padrão da engine |
 | `CHESSCHECK_THREADS` | padrão do Stockfish | threads da engine |
 | `CHESSCHECK_COACH` | `offline` | `offline` (grátis), `claude` (exige `ANTHROPIC_API_KEY`) ou `auto` (Claude se houver chave; senão offline) |

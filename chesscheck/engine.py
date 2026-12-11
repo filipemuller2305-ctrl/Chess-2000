@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+from pathlib import Path
 from dataclasses import dataclass, field
 
 import chess
@@ -18,19 +19,57 @@ class EngineNotFound(RuntimeError):
     pass
 
 
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+ENGINES_DIR = PROJECT_DIR / "engines"
+
+
+def _is_executable(path: Path) -> bool:
+    return path.is_file() and (os.name == "nt" or os.access(path, os.X_OK))
+
+
+def _search_dir(folder: Path) -> str | None:
+    """Procura um binário stockfish* na pasta e em subpastas (o zip oficial
+    do Windows descompacta em uma subpasta)."""
+    if not folder.is_dir():
+        return None
+    suffix = ".exe" if os.name == "nt" else ""
+    found = sorted(
+        p for p in folder.rglob("stockfish*")
+        if _is_executable(p) and (not suffix or p.suffix.lower() == suffix)
+    )
+    return str(found[0]) if found else None
+
+
 def find_stockfish() -> str:
-    """Localiza o binário do Stockfish (env STOCKFISH_PATH, PATH ou /usr/games)."""
+    """Localiza o binário do Stockfish.
+
+    Ordem: STOCKFISH_PATH (arquivo ou pasta), PATH, pasta engines/ do projeto
+    e os caminhos comuns no Linux.
+    """
+    env = os.environ.get("STOCKFISH_PATH")
+    if env:
+        path = Path(env.strip().strip('"'))
+        if _is_executable(path):
+            return str(path)
+        found = _search_dir(path)
+        if found:
+            return found
+        raise EngineNotFound(
+            f"STOCKFISH_PATH={env} não aponta para o executável do Stockfish "
+            "nem para uma pasta que o contenha."
+        )
     candidates = [
-        os.environ.get("STOCKFISH_PATH"),
         shutil.which("stockfish"),
+        _search_dir(ENGINES_DIR),
         "/usr/games/stockfish",
         "/usr/local/bin/stockfish",
     ]
     for path in candidates:
-        if path and os.path.isfile(path) and os.access(path, os.X_OK):
+        if path and _is_executable(Path(path)):
             return path
     raise EngineNotFound(
-        "Stockfish não encontrado. Instale-o ou defina STOCKFISH_PATH."
+        "Stockfish não encontrado. Baixe em https://stockfishchess.org/download/ "
+        f"e descompacte na pasta {ENGINES_DIR}, ou defina STOCKFISH_PATH."
     )
 
 
