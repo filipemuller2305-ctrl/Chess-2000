@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .env
 chesscheck/data/*.raw.json
+chesscheck.db
+chesscheck.db-*

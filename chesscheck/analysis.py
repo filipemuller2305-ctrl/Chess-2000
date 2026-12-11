@@ -34,6 +34,10 @@ class MoveAnalysis:
     cp_loss: float
     classification: Classification
     opening: str | None = None
+    # Dados usados pela revisão espaçada (cards de erro).
+    best_engine_uci: str | None = None
+    pv_uci: list[str] = field(default_factory=list)
+    eval_second_best: float | None = None  # POV de quem jogou
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -189,6 +193,9 @@ def analyze_game(
                 cp_loss=round(cp_loss, 1),
                 classification=cls,
                 opening=opening,
+                best_engine_uci=ev_before.best_move.uci() if ev_before.best_move else None,
+                pv_uci=[m.uci() for m in ev_before.pv[:8]],
+                eval_second_best=ev_before.second_best_cp,
             )
         )
 

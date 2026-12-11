@@ -36,16 +36,47 @@ const setRadio = (name, value) => {
 };
 
 const rating = () => parseInt($("rating").value, 10) || 1200;
+/** Chaves de progresso guardadas no servidor (o localStorage é só cache). */
+const SERVER_KEYS = new Set(["results", "streak", "rating", "log", "playSettings"]);
+const syncTimers = {};
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("cc2000." + key)) ?? fallback; } catch { return fallback; } },
-  set(key, value) { localStorage.setItem("cc2000." + key, JSON.stringify(value)); },
+  set(key, value) {
+    localStorage.setItem("cc2000." + key, JSON.stringify(value));
+    if (!SERVER_KEYS.has(key)) return;
+    clearTimeout(syncTimers[key]);
+    syncTimers[key] = setTimeout(() => {
+      api(`/api/user/state/${key}`, { value }, "PUT").catch(() => { /* offline: fica no cache */ });
+    }, 500);
+  },
 };
 
-async function api(path, body) {
-  let res;
+/** Traz o progresso do servidor. Na primeira vez, migra o localStorage antigo. */
+async function syncState() {
   try {
-    res = await fetch(path, body === undefined ? {} : {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    if (!localStorage.getItem("cc2000.migrated")) {
+      const state = {};
+      for (const k of SERVER_KEYS) { const v = store.get(k, null); if (v != null) state[k] = v; }
+      const mistakes = store.get("mistakes", []);
+      if (Object.keys(state).length || mistakes.length) {
+        const r = await api("/api/import", { state, mistakes });
+        if (r.cards) toast(`${r.cards} erro(s) antigo(s) migrado(s) para a Revisão.`, "info");
+      }
+      localStorage.setItem("cc2000.migrated", "1");
+    }
+    const server = await api("/api/user/state");
+    for (const [k, v] of Object.entries(server)) localStorage.setItem("cc2000." + k, JSON.stringify(v));
+  } catch { /* servidor fora do ar: usa o cache local */ }
+}
+
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
+
+async function api(path, body, method = "POST") {
+  let res;
+  const headers = TZ ? { "X-Timezone": TZ } : {};
+  try {
+    res = await fetch(path, body === undefined ? { headers } : {
+      method, headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
   } catch {
     throw new Error("Servidor fora do ar. Verifique se o uvicorn ainda está rodando.");
@@ -420,6 +451,8 @@ function renderPlayMoves() {
 const ex = {
   board: null, data: null, sub: "tactics", current: null, step: 0, fen: null,
   failed: false, done: false, drillMoves: [], busy: false,
+  // revisão espaçada
+  cards: [], stats: null, reviewMoves: [], hint: false, hintStage: 0, t0: 0,
 };
 
 function exInit() {
@@ -428,13 +461,7 @@ function exInit() {
   const sel = $("ex-track");
   for (let t = 1; t <= 6; t++) sel.append(el("option", { value: t }, `Trilha ${t}`));
   sel.onchange = () => { renderExList(); renderExStats(); exNext(); };
-  document.querySelectorAll(".subtab").forEach((b) => b.onclick = () => {
-    document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x === b));
-    ex.sub = b.dataset.sub;
-    $("ex-track-wrap").hidden = ex.sub === "mistakes";
-    ex.current = null;
-    renderExList(); renderExStats(); exNext();
-  });
+  document.querySelectorAll(".subtab").forEach((b) => b.onclick = () => exSelectSub(b.dataset.sub));
   $("ex-next").onclick = exNext;
   $("ex-retry").onclick = () => ex.current && exStart(ex.current);
   $("ex-solution").onclick = exShowSolution;
@@ -446,8 +473,32 @@ async function loadExercises() {
   return ex.data;
 }
 
+async function exSelectSub(sub) {
+  document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === sub));
+  ex.sub = sub;
+  $("ex-track-wrap").hidden = ex.sub === "review";
+  ex.current = null;
+  if (sub === "review") await loadCards();
+  renderExList(); renderExStats(); exNext();
+}
+
+/** Abre a Revisão de hoje (Exercícios › Revisão). */
+async function openReview() {
+  if (!$("exercises").classList.contains("active")) switchTab("exercises");
+  await exSelectSub("review");
+}
+
+async function loadCards() {
+  try {
+    const [all, q] = await Promise.all([api("/api/review/cards"), api("/api/review/queue")]);
+    ex.cards = all.cards;
+    ex.stats = q.stats;
+  } catch (e) { toast(e.message); }
+}
+
 async function exLoad() {
   try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  if (ex.sub === "review") await loadCards();
   if (!ex.current) $("ex-track").value = currentTrackId();
   renderExList();
   renderExStats();
@@ -464,7 +515,23 @@ function exItems() {
   const track = parseInt($("ex-track").value, 10);
   if (ex.sub === "tactics") return ex.data.puzzles.filter((p) => p.track === track).map((p) => ({ kind: "puzzle", ...p }));
   if (ex.sub === "drills") return ex.data.drills.filter((d) => d.track <= track).map((d) => ({ kind: "drill", ...d }));
-  return store.get("mistakes", []).map((m, i) => ({ kind: "mistake", id: "M" + i, ...m }));
+  return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
+}
+
+function dueText(c) {
+  if (c.suspended) return "ponto cego";
+  if (c.in_queue) return c.is_new ? "novo" : "hoje";
+  if (c.due_now) return c.is_new ? "novo (amanhã)" : "vencido";
+  const s = (new Date(c.due) - Date.now()) / 1000;
+  if (s < 3600) return `em ${Math.max(1, Math.round(s / 60))} min`;
+  if (s < 86400) return `em ${Math.round(s / 3600)} h`;
+  const d = Math.round(s / 86400);
+  return d === 1 ? "amanhã" : `em ${d} dias`;
+}
+
+function cardTitle(c) {
+  return c.source === "puzzle" ? `Puzzle ${c.puzzle_id} · ${(c.themes || []).join(", ")}`
+    : `${c.played_san} (lance ${c.move_number ?? "?"})${c.label ? " · " + LABELS_PT[c.label] : ""}`;
 }
 
 function exResult(id) { return store.get("results", {})[id]; }
@@ -473,12 +540,18 @@ function renderExList() {
   const items = exItems();
   const list = $("ex-list");
   if (!items.length) {
-    list.replaceChildren(el("p", { class: "muted" }, ex.sub === "mistakes"
-      ? "Nenhum erro salvo ainda. Analise uma partida: seus erros, capivaradas e oportunidades perdidas viram exercícios aqui."
+    list.replaceChildren(el("p", { class: "muted" }, ex.sub === "review"
+      ? "Nenhum card ainda. Analise uma partida: seus erros, capivaradas e oportunidades perdidas viram cards de revisão aqui. Puzzles que você errar de primeira também entram."
       : "Nenhum exercício nesta trilha."));
     return;
   }
   list.replaceChildren(...items.map((it) => {
+    if (it.kind === "card") {
+      const icon = it.suspended ? "⛔" : it.in_queue ? "●" : "○";
+      return el("div", { class: "exitem" + (it.suspended ? " susp" : "") + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
+        el("span", { class: it.in_queue ? "ok" : "muted" }, icon), el("span", {}, cardTitle(it)),
+        el("span", { class: "due" + (it.in_queue ? " now" : "") }, dueText(it)));
+    }
     const r = exResult(it.id);
     const icon = r ? (r.first ? "✔" : "✱") : "○";
     const label = it.kind === "puzzle" ? `${it.id} · ${it.themes.join(", ")}`
@@ -491,12 +564,22 @@ function renderExList() {
 }
 
 function renderExStats() {
+  if (ex.sub === "review") {
+    const st = ex.stats;
+    const total = st ? st.in_queue + st.done_today : 0;
+    $("ex-progress").style.width = total ? (100 * st.done_today / total) + "%" : "0";
+    $("ex-stats").textContent = st ? `${st.in_queue} na fila hoje · ${st.done_today} feito(s) hoje · ${st.total_cards} card(s)`
+      + (st.retention_30d != null ? ` · retenção (30 dias) ${st.retention_30d}%` : "")
+      + (st.suspended ? ` · ${st.suspended} ponto(s) cego(s)` : "") : "";
+    $("ex-streak").hidden = true;
+    return;
+  }
   const items = exItems();
   const results = store.get("results", {});
   const solved = items.filter((i) => results[i.id]).length;
   const first = items.filter((i) => results[i.id] && results[i.id].first).length;
   $("ex-progress").style.width = items.length ? (100 * solved / items.length) + "%" : "0";
-  const what = ex.sub === "tactics" ? `Trilha ${$("ex-track").value}` : ex.sub === "drills" ? "finais" : "seus erros";
+  const what = ex.sub === "tactics" ? `Trilha ${$("ex-track").value}` : "finais";
   $("ex-stats").textContent = items.length
     ? `${solved}/${items.length} resolvidos (${what})` + (solved ? ` · ${Math.round(100 * first / solved)}% de primeira` : "")
     : "";
@@ -517,7 +600,7 @@ function exSave(item, first) {
   if (!results[item.id]) results[item.id] = { first };
   store.set("results", results);
   if (item.kind === "puzzle") store.set("streak", first ? store.get("streak", 0) + 1 : 0);
-  const name = item.kind === "puzzle" ? `Tática ${item.id}` : item.kind === "drill" ? `Final: ${item.title}` : `Erro corrigido (lance ${item.move_number})`;
+  const name = item.kind === "puzzle" ? `Tática ${item.id}` : `Final: ${item.title}`;
   activity.add({ type: item.kind, ok: first, text: `${name} ${first ? "✔ de primeira" : "✔ resolvido"}` });
   renderExStats();
   renderExList();
@@ -525,10 +608,28 @@ function exSave(item, first) {
 
 function exNext() {
   const items = exItems();
+  if (ex.sub === "review") {
+    const queue = items.filter((c) => c.in_queue);
+    if (!queue.length) {
+      ex.current = null;
+      ex.board.set({ fen: EMPTY_FEN });
+      $("ex-coach").hidden = true;
+      $("ex-title").textContent = "Revisão";
+      const st = ex.stats;
+      const next = st && st.next_due ? ` Próximo card: ${dueText({ due: st.next_due })}.` : "";
+      $("ex-prompt").textContent = items.length ? "✔ Revisão de hoje concluída." + next
+        : "Analise uma partida para criar seus primeiros cards.";
+      setStatus($("ex-result"), "");
+      return;
+    }
+    const idx = ex.current ? queue.findIndex((c) => c.id === ex.current.id) : -1;
+    exStart(queue[(idx + 1) % queue.length]);
+    return;
+  }
   if (!items.length) {
     ex.current = null;
     ex.board.set({ fen: EMPTY_FEN });
-    $("ex-title").textContent = ex.sub === "mistakes" ? "Meus erros" : "";
+    $("ex-title").textContent = "";
     $("ex-prompt").textContent = "";
     setStatus($("ex-result"), "");
     return;
@@ -547,7 +648,10 @@ function exFlash(ok) {
 
 async function exStart(item) {
   ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
-  ex.fen = item.fen || item.fen_before;
+  ex.fen = item.fen;
+  ex.reviewMoves = []; ex.hint = false; ex.hintStage = 0; ex.t0 = Date.now();
+  $("ex-solution").textContent = "💡 Dica";
+  $("ex-coach").hidden = true;
   setStatus($("ex-result"), "");
   $("ex-next").classList.remove("primary");
   renderExList();
@@ -565,9 +669,20 @@ async function exStart(item) {
     $("ex-title").textContent = item.title;
     $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. ${item.goal_text}`));
   } else {
-    $("ex-title").textContent = `Da sua partida · lance ${item.move_number}`;
-    $("ex-prompt").replaceChildren(el("b", {}, `${side} jogam. Encontre um lance melhor.`),
-      el("span", { class: "muted" }, ` Na partida você jogou ${item.san_played} (${LABELS_PT[item.label]}).`));
+    const n = item.user_moves;
+    const cont = n > 1 ? ` Depois, continue a linha: ${n} lances seus.` : "";
+    const free = item.due_now ? "" : " (Treino livre: este card não está vencido e não conta na revisão.)";
+    if (item.source === "puzzle") {
+      $("ex-title").textContent = `Revisão · puzzle ${item.puzzle_id}`;
+      $("ex-prompt").replaceChildren(el("b", {}, item.mate_in ? `${side} jogam e dão mate em ${item.mate_in}.` : `${side} jogam e ganham material.`),
+        el("span", { class: "muted" }, ` Você errou este puzzle antes.${cont}${free}`));
+    } else {
+      $("ex-title").textContent = `Revisão · da sua partida` + (item.move_number ? ` (lance ${item.move_number})` : "");
+      $("ex-prompt").replaceChildren(el("b", {}, `${side} jogam. Encontre um lance melhor.`),
+        el("span", { class: "muted" }, ` Na partida você jogou ${item.played_san}` + (item.label ? ` (${LABELS_PT[item.label]})` : "") + `.${cont}${free}`));
+    }
+    if (item.suspended) setStatus($("ex-result"), "⛔ Ponto cego: você errou este card muitas vezes e ele saiu da fila. ", "error");
+    if (item.suspended) $("ex-result").append(el("button", { class: "small-btn", onclick: () => cardUnsuspend(item) }, "Reativar"));
   }
 }
 
@@ -581,7 +696,7 @@ async function exUserMove(uci) {
   try {
     if (item.kind === "puzzle") await exPuzzleMove(item, uci, prev);
     else if (item.kind === "drill") await exDrillMove(item, uci);
-    else await exMistakeMove(item, uci, prev);
+    else await exCardMove(item, uci, prev);
   } catch (e) {
     toast(e.message);
     ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
@@ -590,9 +705,18 @@ async function exUserMove(uci) {
   }
 }
 
+/** Puzzle errado na primeira tentativa vira card de revisão. */
+function markPuzzleMissed(item) {
+  if (ex.failed || exResult(item.id)) return;
+  api(`/api/review/cards/puzzle/${item.id}`, {})
+    .then((r) => { if (r.created) toast("Puzzle adicionado à sua Revisão.", "info"); })
+    .catch(() => {});
+}
+
 async function exPuzzleMove(item, uci, prev) {
   const r = await api(`/api/exercises/puzzle/${item.id}/check`, { step: ex.step, move: uci });
   if (!r.correct) {
+    markPuzzleMissed(item);
     ex.failed = true;
     Sound.bad(); exFlash(false);
     setStatus($("ex-result"), "✘ Não é esse. Tente de novo (ou peça uma dica).", "error");
@@ -646,28 +770,112 @@ async function exDrillMove(item, uci) {
   }
 }
 
-async function exMistakeMove(item, uci, prev) {
-  setStatus($("ex-result"), "Avaliando com o Stockfish...");
-  const r = await api("/api/analyze-move", { fen: item.fen_before, move: uci, depth: 14 });
-  const label = r.classification.label;
-  if (GOOD_LABELS.has(label) || label === "Good") {
-    ex.done = true;
-    setStatus($("ex-result"), `✔ ${r.move}: ${LABELS_PT[label]}! A engine sugeria ${r.best_engine_move}.`, "ok");
-    Sound.good(); exFlash(true);
-    exSave(item, !ex.failed);
-    $("ex-next").classList.add("primary");
-  } else {
-    ex.failed = true;
+async function exCardMove(item, uci, prev) {
+  setStatus($("ex-result"), "Conferindo...");
+  const t0 = Date.now();
+  const r = await api(`/api/review/${item.id}/move`, {
+    moves: ex.reviewMoves, move: uci, hint_used: ex.hint, elapsed_ms: Date.now() - ex.t0,
+  });
+  if (!r.correct) {
     Sound.bad(); exFlash(false);
-    setStatus($("ex-result"), `✘ ${r.move}: ${LABELS_PT[label]}. Tente de novo.`, "error");
-    await sleep(450);
-    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
+    await sleep(350);
+    ex.board.set({ ...prev, interactive: false, flipped: ex.board.flipped,
+      marks: { [r.solution.uci.slice(0, 2)]: "hint", [r.solution.uci.slice(2, 4)]: "hint" } });
+    await cardFinish(item, r);
+    return;
   }
+  ex.reviewMoves.push(r.user_move.uci);
+  if (r.reply) {
+    ex.reviewMoves.push(r.reply.uci);
+    await sleep(Math.max(0, 400 - (Date.now() - t0)));
+    moveSound(r.reply.san);
+  }
+  ex.board.set({ fen: r.state.fen, legal: r.done ? [] : r.state.legal_moves, interactive: !r.done, flipped: ex.board.flipped,
+    lastMove: r.reply ? r.reply.uci : uci, check: r.state.is_check });
+  if (r.done) await cardFinish(item, r);
+  else {
+    ex.hintStage = 0; $("ex-solution").textContent = "💡 Dica";
+    const made = ex.reviewMoves.length / 2;
+    setStatus($("ex-result"), `✔ Certo! Agora continue a linha (lance ${made + 1} de ${item.user_moves}).`, "ok");
+  }
+}
+
+const OUTCOME_TEXT = {
+  pass: "✔ Correto! Você encontrou o lance e a continuação.",
+  partial: "◐ Você achou a ideia, mas errou a continuação.",
+  fail: "✘ Não é esse lance.",
+  gave_up: "🏳 Solução mostrada.",
+};
+const RATING_PT = { Again: "de novo", Hard: "difícil", Good: "bom", Easy: "fácil" };
+
+async function cardFinish(item, r) {
+  ex.done = true;
+  ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped,
+    lastMove: ex.board.lastMove, check: ex.board.check, marks: ex.board.marks });
+  const ok = r.outcome === "pass";
+  if (ok) { Sound.good(); exFlash(true); }
+  const sol = r.solution ? ` O certo era ${r.solution.san}.` : "";
+  const rv = r.review;
+  const sched = rv.recorded ? ` Nota: ${RATING_PT[rv.rating_name]} · volta ${rv.interval === "1 dia" ? "amanhã" : "em " + rv.interval}.`
+    : " (Treino livre: não registrado.)";
+  const leech = rv.recorded && rv.suspended ? " ⛔ Card suspenso: virou ponto cego." : "";
+  setStatus($("ex-result"), OUTCOME_TEXT[r.outcome] + sol + sched + leech, ok ? "ok" : "error");
+  if (rv.recorded) activity.add({ type: "review", ok, text: `Revisão: ${cardTitle(item)} ${ok ? "✔" : "✘"}` });
+  $("ex-next").classList.add("primary");
+  cardReveal(item, r.reveal);
+  await loadCards();
+  renderExList(); renderExStats();
+}
+
+/** Depois da revisão: Coach (cards de erro) e a linha da solução no tabuleiro. */
+async function cardReveal(item, rv) {
+  const box = $("ex-coach");
+  const onLine = (ln, idx) => {
+    const cur = idx ? ln.moves[idx - 1] : null;
+    ex.board.set({ fen: cur ? cur.fen : ln.start_fen, lastMove: cur ? cur.uci : null, flipped: ex.board.flipped,
+      interactive: false, legal: [], check: cur ? /[+#]/.test(cur.san) : false });
+  };
+  let line = null;
+  try {
+    const r = await api("/api/line", { fen: item.fen, moves: rv.solution_uci });
+    line = { title: "Solução completa", start_fen: item.fen, moves: r.moves };
+  } catch { /* sem linha */ }
+  if (item.source === "mistake" && rv.played_san) {
+    let m = {
+      fen_before: item.fen, san: rv.played_san, classification: { label: rv.label || "Mistake" },
+      eval_before: rv.eval_before, eval_after: rv.eval_after, best_engine_move: rv.best_san, pv_line: rv.pv_san || [],
+    };
+    if (m.eval_before == null || m.eval_after == null) {
+      // Cards migrados do navegador não guardaram as avaliações: calcula agora.
+      try {
+        const a = await api("/api/analyze-move", { fen: item.fen, move: rv.played_san, depth: 14 });
+        m = { ...m, eval_before: a.eval_before, eval_after: a.eval_after, classification: a.classification,
+          best_engine_move: m.best_engine_move || a.best_engine_move };
+      } catch { m = { ...m, eval_before: 0, eval_after: 0 }; }
+    }
+    await askCoach(box, m, onLine);
+    if (line) box.append(...coachLines([line], onLine));
+  } else if (line) {
+    box.hidden = false;
+    box.replaceChildren(el("h3", {}, "Solução"), ...coachLines([line], onLine));
+  }
+}
+
+async function cardUnsuspend(item) {
+  try {
+    await api(`/api/review/${item.id}/unsuspend`, {});
+    await loadCards();
+    renderExList(); renderExStats();
+    const fresh = ex.cards.find((c) => c.id === item.id);
+    if (fresh) exStart({ ...fresh, kind: "card" });
+  } catch (e) { toast(e.message); }
 }
 
 async function exShowSolution() {
   const item = ex.current;
   if (!item || ex.done || ex.busy) return;
+  if (item.kind === "card") return cardHint(item);
+  if (item.kind === "puzzle") markPuzzleMissed(item);
   ex.failed = true;
   if (item.kind === "puzzle") {
     store.set("streak", 0); renderExStats();
@@ -677,23 +885,29 @@ async function exShowSolution() {
         lastMove: ex.board.lastMove, marks: { [r.move.slice(0, 2)]: "hint", [r.move.slice(2, 4)]: "hint" } });
       setStatus($("ex-result"), "💡 Mova a peça destacada para a casa destacada.");
     } catch (e) { toast(e.message); }
-  } else if (item.kind === "mistake") {
-    setStatus($("ex-result"), `💡 A engine sugeria ${item.best_engine_move}.`);
   } else {
     setStatus($("ex-result"), "💡 " + item.hint);
   }
 }
 
-function saveMistakes(game, userColor) {
-  const saved = store.get("mistakes", []);
-  const keys = new Set(saved.map((m) => m.fen_before + m.san_played));
-  for (const m of game.moves) {
-    if (m.color !== userColor || !BAD_LABELS.has(m.classification.label)) continue;
-    if (keys.has(m.fen_before + m.san)) continue;
-    saved.push({ fen_before: m.fen_before, san_played: m.san, best_engine_move: m.best_engine_move,
-      move_number: m.move_number, label: m.classification.label });
-  }
-  store.set("mistakes", saved.slice(-60));
+/** 1º clique: mostra a peça a mover (a nota cai para "difícil"). 2º: a solução (nota "de novo"). */
+async function cardHint(item) {
+  ex.busy = true;
+  try {
+    if (ex.hintStage === 0) {
+      const r = await api(`/api/review/${item.id}/hint`, { moves: ex.reviewMoves });
+      ex.hint = true; ex.hintStage = 1;
+      ex.board.set({ fen: ex.board.fen, legal: ex.board.legal, interactive: true, flipped: ex.board.flipped, check: ex.board.check,
+        lastMove: ex.board.lastMove, marks: { [r.square]: "hint" } });
+      setStatus($("ex-result"), "💡 Mova a peça destacada.");
+      $("ex-solution").textContent = "🏳 Ver solução";
+    } else {
+      const r = await api(`/api/review/${item.id}/give-up`, { moves: ex.reviewMoves, hint_used: ex.hint, elapsed_ms: Date.now() - ex.t0 });
+      ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped, check: ex.board.check,
+        lastMove: ex.board.lastMove, marks: { [r.solution.uci.slice(0, 2)]: "hint", [r.solution.uci.slice(2, 4)]: "hint" } });
+      await cardFinish(item, { outcome: "gave_up", solution: r.solution, review: r.review, reveal: r.reveal });
+    }
+  } catch (e) { toast(e.message); } finally { ex.busy = false; }
 }
 
 // ============================================================ ANÁLISE ====
@@ -902,17 +1116,18 @@ async function analyze() {
   btn.disabled = true;
   setStatus($("status"), "Analisando com o Stockfish... (alguns segundos por lance)");
   try {
-    state.game = await api("/api/analyze-game", { pgn, depth: parseInt($("depth").value, 10) || 14 });
+    const me = radio("side");
+    state.game = await api("/api/analyze-game", { pgn, depth: parseInt($("depth").value, 10) || 14, user_color: me });
     state.pgn = pgn;
     $("result").hidden = false;
-    const me = radio("side");
-    saveMistakes(state.game, me);
-    const mine = state.game.moves.filter((m) => m.color === me);
-    const nErr = mine.filter((m) => BAD_LABELS.has(m.classification.label)).length;
     const sm = state.game.summary[me];
     activity.add({ type: "analysis", acpl: sm.acpl, blunders: sm.blunders,
       text: `Análise: CPL ${sm.acpl}, ${sm.blunders} capivarada(s)` });
-    setStatus($("status"), `${state.game.moves.length} lances analisados. ${nErr} erro(s) seus foram salvos em Exercícios › Meus erros.`, "ok");
+    const rv = state.game.review || {};
+    const saved = rv.already_saved ? " Partida já salva antes: nenhum card novo."
+      : ` ${rv.new_cards || 0} card(s) novo(s) na Revisão` + (rv.reinforced ? `; ${rv.reinforced} erro(s) repetido(s) voltaram para a fila.` : ".");
+    setStatus($("status"), `${state.game.moves.length} lances analisados.${saved}`, "ok");
+    if (rv.new_cards || rv.reinforced) $("status").append(" ", el("button", { class: "small-btn", onclick: openReview }, "Revisar agora"));
     renderMoves();
     renderChart();
     showPly(state.game.turning_point_ply || 0);
@@ -995,7 +1210,25 @@ function ago(t) {
   return d === 1 ? "ontem" : `há ${d} dias`;
 }
 
+async function renderHomeReview() {
+  let st;
+  try { st = await api("/api/review/stats"); } catch { return; }
+  const box = $("home-review");
+  box.classList.toggle("empty", !st.in_queue);
+  $("home-review-n").textContent = st.in_queue;
+  $("home-review-sub").textContent = st.in_queue === 1 ? "card na fila" : "cards na fila";
+  $("home-review-go").textContent = st.in_queue ? "Começar revisão" : "Ver meus cards";
+  const parts = [];
+  if (st.due_reviews || st.new_cards) parts.push(`${st.due_reviews} revisão(ões) + ${st.new_cards} novo(s)`);
+  if (st.done_today) parts.push(`${st.done_today} feito(s) hoje`);
+  if (!st.in_queue && st.total_cards) parts.push("✔ Tudo revisado por hoje");
+  if (!st.total_cards) parts.push("Analise uma partida para criar seus primeiros cards");
+  if (st.retention_30d != null) parts.push(`retenção ${st.retention_30d}%`);
+  $("home-review-foot").textContent = parts.join(" · ");
+}
+
 async function renderHome() {
+  renderHomeReview();
   let cur;
   try { cur = currentTrack((await getCurriculum()).tracks); } catch (e) { toast(e.message); return; }
   loadExercises().then(renderHomeMetrics.bind(null, cur)).catch(() => {});
@@ -1110,10 +1343,16 @@ $("sound-toggle").addEventListener("click", () => {
   if (Sound.enabled) Sound.move();
 });
 
-$("rating").value = store.get("rating", 1200);
-renderSoundBtn();
-state.board = new ChessBoard($("board"), { onMove: anMove });
-playInit();
-exInit();
-switchTab(location.hash.slice(1) || "home");
-window.addEventListener("hashchange", () => switchTab(location.hash.slice(1)));
+$("home-review-go").addEventListener("click", openReview);
+
+async function boot() {
+  await syncState();
+  $("rating").value = store.get("rating", 1200);
+  renderSoundBtn();
+  state.board = new ChessBoard($("board"), { onMove: anMove });
+  playInit();
+  exInit();
+  switchTab(location.hash.slice(1) || "home");
+  window.addEventListener("hashchange", () => switchTab(location.hash.slice(1)));
+}
+boot();

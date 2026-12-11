@@ -27,13 +27,69 @@ Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
     métrica de aprovação (trilhas 2 e 5).
   - *Finais*: drills jogados contra o Stockfish em força máxima. Incluem mates básicos,
     regra do quadrado, oposição, Lucena, Philidor, regra de Tarrasch e Dama contra Torre.
-  - *Meus erros*: os erros, capivaradas e oportunidades perdidas das suas partidas
-    analisadas viram exercícios (passo 5 do método de análise).
+  - *Revisão*: os erros, capivaradas e oportunidades perdidas das suas partidas
+    analisadas viram cards de repetição espaçada (passo 5 do método de análise).
+    Ver [Revisão espaçada](#revisão-espaçada).
 - **Analisar partida.** Você cola um PGN, navega pelos lances classificados e pede
   explicações ao Coach.
 - **Trilhas** e **Método.** O conteúdo das Seções 2 e 3 da especificação.
 
-O progresso dos exercícios fica salvo no navegador (`localStorage`).
+O progresso fica salvo no servidor (banco SQLite, ver [Persistência](#persistência)).
+O navegador guarda só uma cópia em cache. Na primeira abertura depois da atualização,
+o progresso antigo do `localStorage` é migrado para o servidor, incluindo a lista
+"Meus erros", que vira cards de revisão.
+
+### Revisão espaçada
+
+Implementada em `chesscheck/review.py`, com o agendador FSRS (pacote `fsrs`).
+
+- **Origem dos cards.** Ao fim de cada análise, os lances do jogador rotulados
+  Mistake, Blunder ou Miss viram cards. Puzzles errados na primeira tentativa
+  também. A mesma partida analisada de novo não gera nada. O mesmo erro (mesma
+  posição e mesmo lance) em outra partida não cria card novo: conta como lapso do
+  card existente, que volta para a fila.
+- **Acertar = lance + continuação.** O jogador acha o lance e continua a linha:
+  2 lances seus, ou menos se a linha termina em mate. Nos cards de erro vale
+  qualquer lance que a engine aceite: perda de Win% de até 5 pontos, o limite do
+  rótulo `Good`. Se o jogador sai da linha salva com um lance aceito, a engine
+  responde ao vivo. Nos cards de puzzle vale o lance da solução ou qualquer mate.
+- **Nota automática:**
+
+  | Resultado | Nota FSRS |
+  |---|---|
+  | Errou o 1º lance ou pediu a solução | Again |
+  | Acertou o 1º e errou a continuação, ou usou dica | Hard |
+  | Tudo certo | Good |
+  | Tudo certo em menos de 10 s por lance | Easy |
+
+- **Limites diários:** até 10 cards novos e 50 revisões por dia. O "dia" segue o
+  fuso do navegador (cabeçalho `X-Timezone`).
+- **Pontos cegos:** um card com 6 lapsos é suspenso e sai da fila. Ele pode ser
+  reativado na lista.
+- **Treino livre:** abrir um card que não está vencido não altera o agendamento.
+- **Depois de cada revisão,** o Coach explica o erro original e a solução completa
+  fica clicável no tabuleiro.
+- **Filtro de "lance único"** (`REQUIRE_ONLY_MOVE`): desligado. Se ligado, só viram
+  card os erros em que o melhor lance supera o 2º em pelo menos 10 pontos de Win%.
+  Numa amostra de 6 partidas, ele descartou 64% dos erros, inclusive metade das
+  capivaradas.
+
+### Persistência
+
+Usa SQLAlchemy com migrações do Alembic (`chesscheck/migrations`), aplicadas
+automaticamente na primeira conexão. Tabelas: `users`, `games`, `cards`, `reviews`
+(log bruto de cada revisão) e `user_state`.
+
+Todas as tabelas têm `user_id`. Hoje existe só o usuário padrão, sem autenticação.
+Para hospedar, basta trocar a dependência `current_user` em `chesscheck/api.py` e
+apontar `CHESSCHECK_DB_URL` para o Postgres.
+
+Para criar uma migração depois de mudar os modelos em `chesscheck/db.py`:
+
+```bash
+alembic revision --autogenerate -m "descrição"
+alembic upgrade head
+```
 
 ### Adversário IA
 
@@ -88,6 +144,7 @@ estiver instalado.
 | `CHESSCHECK_COACH` | `offline` | `offline` (grátis), `claude` (exige `ANTHROPIC_API_KEY`) ou `auto` (Claude se houver chave; senão offline) |
 | `CHESSCHECK_COACH_MODEL` | `claude-opus-5-5` | modelo do Coach AI |
 | `CHESSCHECK_COACH_EFFORT` | `medium` | esforço do modelo (`low` … `max`) |
+| `CHESSCHECK_DB_URL` | `sqlite:///chesscheck.db` | banco de dados (URL do SQLAlchemy) |
 
 ## API
 
@@ -97,7 +154,7 @@ estiver instalado.
 | POST | `/api/classify` | classificação pura a partir de avaliações (sem engine) |
 | POST | `/api/evaluate` | avalia um FEN |
 | POST | `/api/analyze-move` | classifica um lance (`fen`, `move`) |
-| POST | `/api/analyze-game` | analisa um PGN inteiro: lances, CPL por lado, ponto de virada |
+| POST | `/api/analyze-game` | analisa um PGN inteiro: lances, CPL por lado, ponto de virada. Com `user_color`, salva a partida e cria os cards de revisão |
 | POST | `/api/coach` | explicação do Coach AI (payload da Seção 6.2) |
 | POST | `/api/play/state` | estado e lances legais (`start_fen` + `moves`) |
 | POST | `/api/play/move` | aplica seu lance (com classificação) e devolve a resposta da IA |
@@ -105,6 +162,16 @@ estiver instalado.
 | POST | `/api/exercises/puzzle/{id}/check` | confere um lance do puzzle |
 | POST | `/api/exercises/puzzle/{id}/hint` | lance correto do passo atual |
 | POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde |
+| GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
+| GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
+| GET | `/api/review/cards` | todos os cards |
+| POST | `/api/review/cards/puzzle/{id}` | cria o card de um puzzle errado |
+| POST | `/api/review/{card_id}/move` | confere um lance da revisão; ao terminar, registra a nota |
+| POST | `/api/review/{card_id}/hint` | casa da peça que deve ser movida |
+| POST | `/api/review/{card_id}/give-up` | mostra a solução (nota Again) |
+| POST | `/api/review/{card_id}/unsuspend` | reativa um ponto cego |
+| GET/PUT | `/api/user/state[/{key}]` | progresso do front (resultados, sequência, rating, log) |
+| POST | `/api/import` | migra o `localStorage` antigo |
 | GET | `/api/curriculum` | trilhas, protocolo CCAT, rotina diária e método de análise |
 | GET | `/api/curriculum/rating/{elo}` | trilha correspondente ao rating |
 | POST | `/api/progress` | verifica as métricas de aprovação de uma trilha |

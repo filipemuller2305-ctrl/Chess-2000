@@ -6,14 +6,17 @@ Executar:  uvicorn chesscheck.api:app --reload
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import chess
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
-from . import curriculum, exercises
+from . import curriculum, exercises, review
+from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
 from .coach import CoachError, CoachRequest, explain
@@ -52,6 +55,9 @@ class MoveIn(BaseModel):
 class GameIn(BaseModel):
     pgn: str
     depth: int = Field(14, ge=6, le=30)
+    user_color: Literal["white", "black"] | None = Field(
+        None, description="Cor do jogador: salva a partida e cria os cards de revisão dos erros dele"
+    )
 
 
 class CoachIn(BaseModel):
@@ -183,14 +189,34 @@ def analyze_move(body: MoveIn) -> dict:
     }
 
 
+# ---------------------------------------------------------------- usuário --
+
+def current_user(s: Session = Depends(get_session)) -> int:
+    """Usuário da requisição. Hoje: o usuário padrão (sem autenticação).
+
+    Quando o app for hospedado, só esta dependência muda (sessão/token).
+    """
+    ensure_user(s, DEFAULT_USER_ID)
+    return DEFAULT_USER_ID
+
+
+def user_tz(x_timezone: str | None = Header(None)):
+    """Fuso do jogador (cabeçalho X-Timezone, nome IANA): define o "hoje"."""
+    return review.timezone_for(x_timezone)
+
+
 @app.post("/api/analyze-game")
-def analyze(body: GameIn) -> dict:
+def analyze(body: GameIn, s: Session = Depends(get_session)) -> dict:
     try:
         with _analyzer(body.depth) as az:
             result = analyze_game(body.pgn, az)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
-    return result.to_dict()
+    out = result.to_dict()
+    if body.user_color:
+        user = current_user(s)
+        out["review"] = review.save_game_cards(s, user, body.pgn, result, body.user_color)
+    return out
 
 
 @app.post("/api/coach")
@@ -372,6 +398,190 @@ def drill_move(drill_id: str, body: DrillMoveIn) -> dict:
         "status": status.__dict__,
         "state": game_state(board).to_dict(),
     }
+
+
+# ------------------------------------------------------ revisão espaçada --
+
+class ReviewMoveIn(BaseModel):
+    moves: list[str] = Field(default_factory=list, description="Lances já jogados a partir do FEN do card (UCI)")
+    move: str = ""
+    hint_used: bool = False
+    elapsed_ms: int | None = Field(None, ge=0)
+
+
+class StateIn(BaseModel):
+    value: object = None
+
+
+class ImportIn(BaseModel):
+    state: dict = Field(default_factory=dict)
+    mistakes: list[dict] = Field(default_factory=list)
+
+
+MAX_STATE_BYTES = 512_000
+
+
+def _card(s: Session, user: int, card_id: int) -> Card:
+    card = s.get(Card, card_id)
+    if card is None or card.user_id != user:
+        raise HTTPException(404, "Card não encontrado.")
+    return card
+
+
+def _review_out(card: Card, rating, now, recorded: bool) -> dict:
+    return {
+        "recorded": recorded,
+        "rating": int(rating),
+        "rating_name": review.RATING_NAMES[int(rating)],
+        "next_due": card.due.isoformat() if recorded else None,
+        "interval": review.interval_text(card.due, now) if recorded else None,
+        "suspended": card.suspended,
+    }
+
+
+@app.get("/api/review/queue")
+def review_queue(s: Session = Depends(get_session), user: int = Depends(current_user), tz=Depends(user_tz)) -> dict:
+    now = utcnow()
+    cards = review.queue(s, user, now, tz)
+    return {
+        "cards": [review.public_card(c, now, in_queue=True) for c in cards],
+        "stats": review.stats(s, user, now, tz),
+    }
+
+
+@app.get("/api/review/stats")
+def review_stats(s: Session = Depends(get_session), user: int = Depends(current_user), tz=Depends(user_tz)) -> dict:
+    return review.stats(s, user, utcnow(), tz)
+
+
+@app.get("/api/review/cards")
+def review_cards(s: Session = Depends(get_session), user: int = Depends(current_user), tz=Depends(user_tz)) -> dict:
+    """Todos os cards: os da fila de hoje primeiro, depois por vencimento."""
+    from sqlalchemy import select
+
+    now = utcnow()
+    in_queue = {c.id for c in review.queue(s, user, now, tz)}
+    cards = s.scalars(select(Card).where(Card.user_id == user).order_by(Card.due)).all()
+    cards = sorted(cards, key=lambda c: (c.id not in in_queue, c.suspended, c.due))
+    return {"cards": [review.public_card(c, now, c.id in in_queue) for c in cards]}
+
+
+@app.post("/api/review/cards/puzzle/{puzzle_id}")
+def review_add_puzzle(puzzle_id: str, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    puzzle = exercises.get_puzzle(puzzle_id)
+    if puzzle is None:
+        raise HTTPException(404, "Exercício não encontrado.")
+    card, created = review.add_puzzle_card(s, user, puzzle)
+    return {"card_id": card.id, "created": created}
+
+
+@app.post("/api/review/{card_id}/move")
+def review_move(card_id: int, body: ReviewMoveIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Confere um lance da revisão. Ao terminar, registra a nota no FSRS.
+
+    A nota só é registrada se o card estiver vencido; fora disso é treino livre.
+    """
+    card = _card(s, user, card_id)
+    now = utcnow()
+    due = review.is_due(card, now)
+    try:
+        r = review.judge_step(card, body.moves, body.move)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except EngineNotFound as e:
+        raise HTTPException(503, str(e)) from e
+    out = {
+        "correct": r.correct,
+        "done": r.done,
+        "outcome": r.outcome,
+        "user_move": r.user_move,
+        "reply": r.reply,
+        "solution": r.solution,
+        "state": game_state(r.board).to_dict(),
+        "review": None,
+        "reveal": None,
+    }
+    if r.done:
+        rating = review.grade(r.outcome, body.hint_used, body.elapsed_ms, r.user_moves_made)
+        if due:
+            review.apply_review(s, card, rating, now, r.outcome, elapsed_ms=body.elapsed_ms, hint_used=body.hint_used)
+            s.commit()
+        out["review"] = _review_out(card, rating, now, due)
+        out["reveal"] = review.reveal(card)
+    return out
+
+
+@app.post("/api/review/{card_id}/hint")
+def review_hint(card_id: int, body: ReviewMoveIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Dica: a casa da peça que deve ser movida (não o destino)."""
+    card = _card(s, user, card_id)
+    try:
+        move = review.hint_move(card, body.moves)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except EngineNotFound as e:
+        raise HTTPException(503, str(e)) from e
+    return {"square": move[:2]}
+
+
+@app.post("/api/review/{card_id}/give-up")
+def review_give_up(card_id: int, body: ReviewMoveIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Pediu a solução: conta como Again e mostra a linha."""
+    card = _card(s, user, card_id)
+    now = utcnow()
+    try:
+        move = review.hint_move(card, body.moves)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except EngineNotFound as e:
+        raise HTTPException(503, str(e)) from e
+    rating = review.grade("gave_up", body.hint_used, body.elapsed_ms, 0)
+    due = review.is_due(card, now)
+    if due:
+        review.apply_review(s, card, rating, now, "gave_up", elapsed_ms=body.elapsed_ms, hint_used=body.hint_used)
+        s.commit()
+    board = review._replay(card, body.moves)
+    mv = chess.Move.from_uci(move)
+    return {
+        "solution": {"uci": move, "san": board.san(mv)},
+        "review": _review_out(card, rating, now, due),
+        "reveal": review.reveal(card),
+    }
+
+
+@app.post("/api/review/{card_id}/unsuspend")
+def review_unsuspend(card_id: int, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Reativa um card suspenso (ponto cego): ele volta para a fila agora."""
+    card = _card(s, user, card_id)
+    card.suspended = False
+    card.lapses = 0
+    card.due = utcnow()
+    s.commit()
+    return review.public_card(card, utcnow())
+
+
+# ------------------------------------------------- estado do jogador ------
+
+@app.get("/api/user/state")
+def user_state(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    return get_state(s, user)
+
+
+@app.put("/api/user/state/{key}")
+def put_user_state(key: str, body: StateIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    if key not in review.STATE_KEYS:
+        raise HTTPException(404, f"Chave desconhecida: {key}")
+    if len(body.model_dump_json()) > MAX_STATE_BYTES:
+        raise HTTPException(413, "Valor grande demais.")
+    set_state(s, user, key, body.value)
+    s.commit()
+    return {"ok": True}
+
+
+@app.post("/api/import")
+def import_local(body: ImportIn, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Migra o progresso salvo no navegador (localStorage) para o servidor."""
+    return review.import_local(s, user, body.state, body.mistakes)
 
 
 # --------------------------------------------------------------- frontend --

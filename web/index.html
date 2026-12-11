@@ -37,6 +37,14 @@
           <p id="home-track-range" class="muted small"></p>
         </div>
 
+        <div class="card review-home" id="home-review">
+          <h3>Revisão de hoje</h3>
+          <p class="muted small">Seus erros e puzzles errados voltam no momento certo para você não esquecer (repetição espaçada).</p>
+          <div class="review-count"><b id="home-review-n">—</b><span id="home-review-sub" class="muted"></span></div>
+          <button id="home-review-go" class="primary">Começar revisão</button>
+          <p id="home-review-foot" class="muted small"></p>
+        </div>
+
         <div class="card">
           <h3>Treino de hoje</h3>
           <p class="muted small">Rotina diária de 30 a 60 minutos (Seção 3.2)</p>
@@ -117,7 +125,7 @@
       <div class="subtabs">
         <button class="subtab active" data-sub="tactics">Táticas</button>
         <button class="subtab" data-sub="drills">Finais</button>
-        <button class="subtab" data-sub="mistakes">Meus erros</button>
+        <button class="subtab" data-sub="review">Revisão</button>
         <label id="ex-track-wrap" class="inline">Trilha <select id="ex-track"></select></label>
       </div>
       <div class="layout ex-layout">
@@ -130,6 +138,7 @@
           <p id="ex-result" class="status"></p>
           <div class="progress small-bar"><div id="ex-progress"></div></div>
           <p id="ex-stats" class="muted small"></p>
+          <div id="ex-coach" class="coach" hidden></div>
         </div>
         <div class="board-col ex-board-col">
           <div id="ex-board" class="board"></div>

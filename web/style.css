@@ -278,3 +278,15 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .banner-mistakes p { width: 100%; margin: 0; }
 .mchip { padding: 4px 8px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
 .hint-line { margin: 0; }
+
+/* ---------------------------------------------------- revisão espaçada -- */
+.review-home { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; }
+.review-home h3, .review-home > p { grid-column: 1; margin: 0; }
+.review-home .review-count { grid-column: 2; grid-row: 1 / 3; text-align: right; }
+.review-home .review-count b { display: block; font-size: 34px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.review-home button { grid-column: 1 / -1; justify-self: start; }
+.review-home.empty .review-count b { color: var(--muted); }
+#ex-coach { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.exitem .due { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.exitem .due.now { color: var(--accent); font-weight: 650; }
+.exitem.susp { opacity: .6; }
