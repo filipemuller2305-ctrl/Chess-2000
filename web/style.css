@@ -313,3 +313,8 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .rating-chip .delta.up { color: var(--accent); }
 .rating-chip .delta.down { color: var(--mistake); }
 .quiet-fb { margin-top: 6px; font-weight: 400; color: var(--text); line-height: 1.45; }
+.unit-head { display: flex; gap: 6px; align-items: baseline; padding: 10px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+.unit-head:first-child { border-top: 0; margin-top: 0; }
+.unit-head .due { margin-left: auto; font-size: 12px; color: var(--muted); }
+.exitem.locked { opacity: .5; }
+.lesson { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.45; }

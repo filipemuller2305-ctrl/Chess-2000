@@ -500,6 +500,7 @@ async function exSelectSub(sub) {
   document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === sub));
   ex.sub = sub;
   if (sub !== "tactics") ex.filter = null;
+  $("ex-rating").hidden = sub !== "tactics" || !ex.rating;
   renderExFilter();
   ex.current = null;
   if (sub === "review") await loadCards();
@@ -511,7 +512,7 @@ function renderExFilter() {
   const chip = $("ex-filter");
   const on = ex.sub === "tactics" && ex.filter;
   chip.hidden = !on;
-  $("ex-track-wrap").hidden = ex.sub === "review" || !!on;
+  $("ex-track-wrap").hidden = ex.sub !== "tactics" || !!on;
   if (on) chip.replaceChildren(`Treino: ${ex.filter.label}`,
     el("button", { title: "Remover filtro", onclick: () => { ex.filter = null; exSelectSub("tactics"); } }, "✕"));
 }
@@ -547,7 +548,7 @@ function setRating(r, delta = null) {
   if (!r) return;
   ex.rating = r;
   const chip = $("ex-rating");
-  chip.hidden = false;
+  chip.hidden = ex.sub !== "tactics";
   chip.replaceChildren(`Rating tático ${r.rating}${r.provisional ? "?" : ""}`);
   chip.title = `Glicko-2 · desvio ±${r.rd} · ${r.games} puzzle(s)` + (r.provisional ? " · provisório" : "");
   if (delta != null) {
@@ -610,8 +611,28 @@ function exItems() {
       .map((p) => ({ kind: "puzzle", ...p }));
   }
   if (ex.sub === "tactics") return ex.data.puzzles.filter((p) => p.track === track).map((p) => ({ kind: "puzzle", ...p }));
-  if (ex.sub === "drills") return ex.data.drills.filter((d) => d.track <= track).map((d) => ({ kind: "drill", ...d }));
+  if (ex.sub === "drills") return endgameItems();
   return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
+}
+
+// ------------------------------------------------- finais (currículo) ----
+
+/** Drills na ordem do currículo: unidade por unidade, chave → variação → aplicação. */
+function endgameItems() {
+  const byId = Object.fromEntries(ex.data.drills.map((d) => [d.id, d]));
+  return (ex.data.endgame_units || []).flatMap((u) => u.drills.filter((id) => byId[id])
+    .map((id, i) => ({ kind: "drill", ...byId[id], unitData: u, step: i })));
+}
+
+/** A etapa só abre depois da anterior da mesma unidade. */
+function drillLockedBy(it) {
+  if (it.kind !== "drill" || !it.unitData || it.step === 0) return null;
+  const prev = it.unitData.drills[it.step - 1];
+  return exResult(prev) ? null : prev;
+}
+
+function unitProgress(u) {
+  return u.drills.filter((id) => exResult(id)).length;
 }
 
 function dueText(c) {
@@ -641,7 +662,26 @@ function renderExList() {
       : "Nenhum exercício nesta trilha."));
     return;
   }
-  list.replaceChildren(...items.map((it) => {
+  const rows = [];
+  for (const it of items) {
+    if (it.kind === "drill" && it.unitData && it.step === 0) {
+      const u = it.unitData;
+      rows.push(el("div", { class: "unit-head" }, el("b", {}, u.title),
+        el("span", { class: "muted" }, ` Trilha${u.tracks[0] === u.tracks[1] ? "" : "s"} ${u.tracks[0]}${u.tracks[0] === u.tracks[1] ? "" : "–" + u.tracks[1]}`),
+        el("span", { class: "due" }, `${unitProgress(u)}/${u.drills.length}`)));
+    }
+    rows.push(it);
+  }
+  list.replaceChildren(...rows.map((it) => {
+    if (it instanceof Node) return it;
+    if (it.kind === "drill" && it.unitData) {
+      const r = exResult(it.id);
+      const locked = drillLockedBy(it);
+      const icon = r ? "✔" : locked ? "🔒" : "○";
+      return el("div", { class: "exitem" + (locked ? " locked" : "") + (ex.current && ex.current.id === it.id ? " cur" : ""),
+        onclick: () => exStart(it) },
+        el("span", { class: r ? "ok" : "muted" }, icon), el("span", {}, `${it.stage_text}: ${it.title}`));
+    }
     if (it.kind === "card") {
       const icon = it.suspended ? "⛔" : it.in_queue ? "●" : "○";
       return el("div", { class: "exitem" + (it.suspended ? " susp" : "") + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
@@ -686,7 +726,7 @@ function renderExStats() {
   const solved = items.filter((i) => results[i.id]).length;
   const first = items.filter((i) => results[i.id] && results[i.id].first).length;
   $("ex-progress").style.width = items.length ? (100 * solved / items.length) + "%" : "0";
-  const what = ex.sub === "tactics" ? (ex.filter ? `${ex.filter.label}, todos já tentados` : `Trilha ${$("ex-track").value}`) : "finais";
+  const what = ex.sub === "tactics" ? (ex.filter ? `${ex.filter.label}, todos já tentados` : `Trilha ${$("ex-track").value}`) : "etapas do currículo de finais";
   $("ex-stats").textContent = items.length
     ? `${solved}/${items.length} resolvidos (${what})` + (solved ? ` · ${Math.round(100 * first / solved)}% de primeira` : "")
     : "";
@@ -727,6 +767,13 @@ async function exNext() {
     if (next) { exStart({ kind: "puzzle", ...next }); return; }
   }
   const items = exItems();
+  if (ex.sub === "drills" && items.length) {
+    // Próxima etapa liberada e não concluída; primeiro as unidades da sua trilha (ou abaixo).
+    const open = items.filter((i) => !exResult(i.id) && !drillLockedBy(i) && (!ex.current || i.id !== ex.current.id));
+    const cur = currentTrackId();
+    const next = open.find((i) => i.unitData.tracks[0] <= cur) || open[0];
+    if (next) { exStart(next); return; }
+  }
   if (ex.sub === "review") {
     const queue = items.filter((c) => c.in_queue);
     if (!queue.length) {
@@ -766,6 +813,12 @@ function exFlash(ok) {
 }
 
 async function exStart(item) {
+  const lockedBy = drillLockedBy(item);
+  if (lockedBy) {
+    const prev = ex.data.drills.find((d) => d.id === lockedBy);
+    toast(`Conclua antes: ${prev ? prev.title : lockedBy}.`, "info");
+    return;
+  }
   ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
   ex.fen = item.fen;
   ex.reviewMoves = []; ex.hint = false; ex.hintStage = 0; ex.t0 = Date.now();
@@ -787,8 +840,11 @@ async function exStart(item) {
     $("ex-prompt").replaceChildren(el("b", {}, puzzleGoal(item, side, hideThemes(item))),
       hideThemes(item) ? "" : el("span", { class: "muted" }, ` ${item.user_moves} lance${item.user_moves > 1 ? "s" : ""} seu${item.user_moves > 1 ? "s" : ""}.`));
   } else if (item.kind === "drill") {
-    $("ex-title").textContent = item.title;
-    $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. ${item.goal_text}`));
+    $("ex-title").textContent = item.unitData ? `${item.unitData.title} · ${item.stage_text}` : item.title;
+    $("ex-prompt").replaceChildren(el("b", {}, `${item.title}. Você joga de ${side}. ${item.goal_text}`));
+    if (item.unitData && item.stage === "key" && item.step === 0) {
+      $("ex-prompt").append(el("span", { class: "lesson" }, "📘 " + item.unitData.lesson));
+    }
   } else {
     const n = item.user_moves;
     const cont = n > 1 ? ` Depois, continue a linha: ${n} lances seus.` : "";

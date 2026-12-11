@@ -25,8 +25,8 @@ Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
 - **Exercícios.** Três tipos:
   - *Táticas*: puzzles por trilha. O acerto de primeira é medido por trilha e entra na
     métrica de aprovação (trilhas 2 e 5).
-  - *Finais*: drills jogados contra o Stockfish em força máxima. Incluem mates básicos,
-    regra do quadrado, oposição, Lucena, Philidor, regra de Tarrasch e Dama contra Torre.
+  - *Finais*: currículo de drills jogados contra o Stockfish em força máxima. Ver
+    [Finais como currículo](#finais-como-currículo).
   - *Revisão*: os erros, capivaradas e oportunidades perdidas das suas partidas
     analisadas viram cards de repetição espaçada (passo 5 do método de análise).
     Ver [Revisão espaçada](#revisão-espaçada).
@@ -131,6 +131,32 @@ alembic upgrade head
 - Abaixo disso, o Stockfish calcula os 5 melhores lances e a IA sorteia um deles, dando
   mais peso aos melhores. Quanto menor o Elo, mais ela erra, mas nunca deixa passar um
   mate em 1. Ver `chesscheck/play.py`.
+
+### Finais como currículo
+
+Os drills de finais (`chesscheck/endgames.py`) são organizados em 5 unidades: mates
+básicos, rei e peão, torre e peão contra torre, bispos e cavalos, e finais de dama.
+Cada unidade tem etapas em ordem:
+
+1. **Posição-chave:** a posição teórica (Lucena, Philidor, oposição...). A primeira
+   etapa mostra a lição da unidade.
+2. **Variação:** o mesmo tema com outra peça ou lado, como Lucena com peão do bispo,
+   peão de torre ou dama contra peão do bispo.
+3. **Aplicação:** o tema numa posição mais próxima da partida, como peão passado
+   afastado, bispo bom contra bispo mau, cavalo contra bispo mau ou dama contra torre.
+
+Cada etapa abre depois da anterior. O objetivo pode ser dar mate, promover, empatar,
+ganhar todo o material ou ganhar material sem perder a vantagem. Depois de cada
+resposta da engine, a avaliação do Stockfish (profundidade 14) encerra o drill cedo
+quando a vitória escapa ou a defesa cai.
+
+Cada posição é conferida por `scripts/verify_drills.py`, que joga com o Stockfish dos
+dois lados (o objetivo tem de ser alcançável no limite de lances) e com lances
+aleatórios (que não podem bastar):
+
+```bash
+python scripts/verify_drills.py
+```
 
 ### Puzzles
 
@@ -265,13 +291,13 @@ estiver instalado.
 | POST | `/api/coach` | explicação do Coach AI (payload da Seção 6.2) |
 | POST | `/api/play/state` | estado e lances legais (`start_fen` + `moves`) |
 | POST | `/api/play/move` | aplica seu lance (com classificação) e devolve a resposta da IA |
-| GET | `/api/exercises` | puzzles (sem a solução) e drills de finais |
+| GET | `/api/exercises` | puzzles (sem a solução), drills de finais e unidades do currículo de finais |
 | POST | `/api/exercises/puzzle/{id}/check` | confere um lance do puzzle; na 1ª tentativa, atualiza o rating tático |
 | POST | `/api/exercises/puzzle/{id}/hint` | lance correto do passo atual (na 1ª tentativa, conta como derrota) |
 | GET | `/api/puzzles/rating` | rating tático (Glicko-2): rating, desvio, nº de puzzles, provisório |
 | GET | `/api/puzzles/suggested` | puzzles não tentados perto do rating (`limit`, `theme` repetível) |
 | GET | `/api/puzzles/history` | últimas tentativas e rating depois de cada uma |
-| POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde |
+| POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde e a avaliação julga o resultado |
 | GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
 | GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
 | GET | `/api/review/cards` | todos os cards |

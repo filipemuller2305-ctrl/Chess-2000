@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import curriculum, exercises, puzzle_rating, review
+from . import curriculum, endgames, exercises, puzzle_rating, review
 from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
@@ -346,6 +346,7 @@ def list_exercises() -> dict:
     return {
         "puzzles": [exercises.public_puzzle(p) for p in exercises.load_puzzles()],
         "drills": [d.to_dict() for d in exercises.DRILLS],
+        "endgame_units": endgames.curriculum(),
     }
 
 
@@ -432,11 +433,15 @@ def drill_move(drill_id: str, body: DrillMoveIn) -> dict:
     user = {"uci": mv.uci(), "san": board.san(mv)}
     board.push(mv)
     user_moves = (len(body.moves) // 2) + 1
-    status = exercises.judge_drill(drill, board, user_moves)
+    status = exercises.judge_drill(drill, board, user_moves, pending_reply=True)
     reply = None
     if status.state == "playing":
         reply = _engine_reply(board, FULL_STRENGTH)
-        status = exercises.judge_drill(drill, board, user_moves)
+        try:
+            ev = exercises.drill_eval(board, user_color)
+        except EngineNotFound as e:
+            raise HTTPException(503, str(e)) from e
+        status = exercises.judge_drill(drill, board, user_moves, ev)
     return {
         "user_move": user,
         "engine_move": reply,
