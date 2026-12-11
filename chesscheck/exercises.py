@@ -20,6 +20,22 @@ LOCAL_PATH = DATA_DIR / "puzzles.json"
 LICHESS_PATH = DATA_DIR / "lichess_puzzles.json"
 
 
+# Rating estimado dos puzzles locais (sem rating próprio): o meio da trilha.
+TRACK_MIDPOINT = {1: 900, 2: 1100, 3: 1300, 4: 1500, 5: 1700, 6: 1900}
+# Incerteza do rating do puzzle (Glicko RD): o Lichess publica ≤ 80 nos
+# puzzles importados; a estimativa por trilha é bem mais incerta.
+LICHESS_PUZZLE_RD = 80.0
+LOCAL_PUZZLE_RD = 150.0
+
+
+def puzzle_rating(p: dict) -> float:
+    return float(p.get("rating") or TRACK_MIDPOINT.get(p.get("track"), 1500))
+
+
+def puzzle_rd(p: dict) -> float:
+    return LICHESS_PUZZLE_RD if p.get("rating") else LOCAL_PUZZLE_RD
+
+
 def _goal(p: dict) -> str:
     """mate | material (puzzles locais) | advantage | equality (Lichess)."""
     return p.get("goal") or ("mate" if p.get("mate_in") else "material")
@@ -72,7 +88,8 @@ def public_puzzle(p: dict) -> dict:
         "user_moves": (len(p["solution"]) + 1) // 2,
         "mate_in": p.get("mate_in"),
         "goal": p.get("goal") or _goal(p),
-        "rating": p.get("rating"),
+        "rating": round(puzzle_rating(p)),
+        "rating_estimated": not p.get("rating"),
         "source": p.get("source", "local"),
     }
 

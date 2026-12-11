@@ -162,6 +162,38 @@ class UserState(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
+class PlayerRating(Base):
+    """Rating Glicko-2 do jogador. `kind`: "puzzle" (rating tático)."""
+
+    __tablename__ = "player_ratings"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    rating: Mapped[float] = mapped_column(Float)
+    rd: Mapped[float] = mapped_column(Float)
+    vol: Mapped[float] = mapped_column(Float)
+    games: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class PuzzleAttempt(Base):
+    """Primeira tentativa de um puzzle (só ela conta para o rating)."""
+
+    __tablename__ = "puzzle_attempts"
+    __table_args__ = (UniqueConstraint("user_id", "puzzle_id", name="uq_attempts_user_puzzle"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    puzzle_id: Mapped[str] = mapped_column(String(32))
+    attempted_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    win: Mapped[bool] = mapped_column(Boolean)
+    reason: Mapped[str] = mapped_column(String(16))  # solved | wrong | hint
+    puzzle_rating: Mapped[float] = mapped_column(Float)
+    rating_before: Mapped[float] = mapped_column(Float)
+    rating_after: Mapped[float] = mapped_column(Float)
+    rd_after: Mapped[float] = mapped_column(Float)
+
+
 # ----------------------------------------------------------- conexão ------
 
 _lock = threading.Lock()

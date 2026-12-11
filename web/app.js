@@ -470,14 +470,20 @@ const ex = {
   cards: [], stats: null, reviewMoves: [], hint: false, hintStage: 0, t0: 0,
   // treino por motivo (vindo do painel de pontos fracos): { label, themes }
   filter: null,
+  // "Para você": puzzles não tentados perto do rating tático (servidor)
+  suggest: null, rating: null,
 };
+
+const AUTO = "auto"; // valor do seletor de trilha para o modo "Para você"
 
 function exInit() {
   ex.board = new ChessBoard($("ex-board"), { onMove: exUserMove });
   ex.board.set({ fen: EMPTY_FEN });
   const sel = $("ex-track");
+  sel.append(el("option", { value: AUTO }, "Para você"));
   for (let t = 1; t <= 6; t++) sel.append(el("option", { value: t }, `Trilha ${t}`));
-  sel.onchange = () => { renderExList(); renderExStats(); exNext(); };
+  sel.value = AUTO;
+  sel.onchange = async () => { ex.current = null; await refreshSuggest(); renderExList(); renderExStats(); exNext(); };
   document.querySelectorAll(".subtab").forEach((b) => b.onclick = () => exSelectSub(b.dataset.sub));
   $("ex-next").onclick = exNext;
   $("ex-retry").onclick = () => ex.current && exStart(ex.current);
@@ -497,6 +503,7 @@ async function exSelectSub(sub) {
   renderExFilter();
   ex.current = null;
   if (sub === "review") await loadCards();
+  if (sub === "tactics") await refreshSuggest();
   renderExList(); renderExStats(); exNext();
 }
 
@@ -516,7 +523,44 @@ async function trainMotif(label, themes) {
   await exSelectSub("tactics");
   ex.filter = { label, themes };
   ex.current = null;
+  await refreshSuggest();
   renderExFilter(); renderExList(); renderExStats(); exNext();
+}
+
+/** Táticas vêm do servidor (pelo rating) no modo "Para você" e no treino por motivo. */
+function exSuggestMode() {
+  return ex.sub === "tactics" && (!!ex.filter || $("ex-track").value === AUTO);
+}
+
+async function refreshSuggest() {
+  if (!exSuggestMode()) return;
+  const q = new URLSearchParams({ limit: "30" });
+  for (const t of (ex.filter ? ex.filter.themes : [])) q.append("theme", t);
+  try {
+    ex.suggest = await api(`/api/puzzles/suggested?${q}`);
+    setRating(ex.suggest.rating);
+  } catch (e) { toast(e.message); ex.suggest = null; }
+}
+
+/** Atualiza o chip do rating tático; `delta` vem da tentativa recém-registrada. */
+function setRating(r, delta = null) {
+  if (!r) return;
+  ex.rating = r;
+  const chip = $("ex-rating");
+  chip.hidden = false;
+  chip.replaceChildren(`Rating tático ${r.rating}${r.provisional ? "?" : ""}`);
+  chip.title = `Glicko-2 · desvio ±${r.rd} · ${r.games} puzzle(s)` + (r.provisional ? " · provisório" : "");
+  if (delta != null) {
+    chip.append(el("span", { class: "delta " + (delta >= 0 ? "up" : "down") }, (delta >= 0 ? " +" : " ") + delta));
+  }
+}
+
+/** Resposta do servidor após a 1ª tentativa de um puzzle (null se já tentado). */
+function onRatingUpdate(r) {
+  if (!r) return;
+  setRating(r, r.delta);
+  if (ex.suggest) { ex.suggest.stale = true; ex.suggest.available = Math.max(0, ex.suggest.available - 1); }
+  renderExStats();
 }
 
 /** Abre a Revisão de hoje (Exercícios › Revisão). */
@@ -536,7 +580,8 @@ async function loadCards() {
 async function exLoad() {
   try { await loadExercises(); } catch (e) { toast(e.message); return; }
   if (ex.sub === "review") await loadCards();
-  if (!ex.current) $("ex-track").value = currentTrackId();
+  if (!ex.current && $("ex-track").value !== AUTO) $("ex-track").value = currentTrackId();
+  if (!ex.current || !ex.suggest) await refreshSuggest();
   renderExList();
   renderExStats();
   if (!ex.current) exNext();
@@ -550,8 +595,14 @@ function currentTrackId() {
 
 function exItems() {
   const track = parseInt($("ex-track").value, 10);
+  if (exSuggestMode() && ex.suggest && ex.suggest.puzzles.length) {
+    const items = ex.suggest.puzzles.map((p) => ({ kind: "puzzle", ...p }));
+    // O puzzle aberto continua na lista mesmo depois de tentado.
+    if (ex.current && ex.current.kind === "puzzle" && !items.some((i) => i.id === ex.current.id)) items.unshift(ex.current);
+    return items;
+  }
   if (ex.sub === "tactics" && ex.filter) {
-    // Todos os puzzles do tema, começando pelos da trilha atual.
+    // Tema esgotado: todos os puzzles do tema, começando pelos da trilha atual.
     const themes = new Set(ex.filter.themes);
     const cur = currentTrackId();
     return ex.data.puzzles.filter((p) => p.themes.some((t) => themes.has(t)))
@@ -599,7 +650,7 @@ function renderExList() {
     }
     const r = exResult(it.id);
     const icon = r ? (r.first ? "✔" : "✱") : "○";
-    const label = it.kind === "puzzle" ? `${it.id} · ${it.themes.join(", ")}`
+    const label = it.kind === "puzzle" ? `${it.id} · ${it.themes.join(", ")}` + (exSuggestMode() && it.rating ? ` · ${it.rating}` : "")
       : it.kind === "drill" ? `${it.id} · T${it.track} · ${it.title}` : `${it.san_played} (lance ${it.move_number}) · ${LABELS_PT[it.label]}`;
     return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
       el("span", { class: r ? (r.first ? "ok" : "warn") : "muted" }, icon), el("span", {}, label));
@@ -619,12 +670,23 @@ function renderExStats() {
     $("ex-streak").hidden = true;
     return;
   }
+  if (exSuggestMode() && ex.suggest) {
+    const n = ex.suggest.available;
+    const what = ex.filter ? ex.filter.label : "perto do seu rating";
+    $("ex-progress").style.width = "0";
+    $("ex-stats").textContent = `${n} puzzle(s) novo(s) (${what})`
+      + (ex.rating ? ` · ${ex.rating.games} feito(s) · rating ${ex.rating.rating} ±${ex.rating.rd}` : "");
+    const streak = store.get("streak", 0);
+    $("ex-streak").hidden = streak < 2;
+    $("ex-streak").textContent = `🔥 ${streak} seguidos`;
+    return;
+  }
   const items = exItems();
   const results = store.get("results", {});
   const solved = items.filter((i) => results[i.id]).length;
   const first = items.filter((i) => results[i.id] && results[i.id].first).length;
   $("ex-progress").style.width = items.length ? (100 * solved / items.length) + "%" : "0";
-  const what = ex.sub === "tactics" ? (ex.filter ? ex.filter.label : `Trilha ${$("ex-track").value}`) : "finais";
+  const what = ex.sub === "tactics" ? (ex.filter ? `${ex.filter.label}, todos já tentados` : `Trilha ${$("ex-track").value}`) : "finais";
   $("ex-stats").textContent = items.length
     ? `${solved}/${items.length} resolvidos (${what})` + (solved ? ` · ${Math.round(100 * first / solved)}% de primeira` : "")
     : "";
@@ -651,7 +713,19 @@ function exSave(item, first) {
   renderExList();
 }
 
-function exNext() {
+async function exNext() {
+  if (exSuggestMode() && (!ex.suggest || ex.suggest.stale)) {
+    await refreshSuggest();
+    ex.current = null;
+    renderExStats();
+  }
+  if (exSuggestMode() && ex.suggest && ex.suggest.puzzles.length) {
+    // O mais perto do rating atual primeiro.
+    const target = ex.rating ? ex.rating.rating : rating();
+    const next = ex.suggest.puzzles.filter((p) => !ex.current || p.id !== ex.current.id)
+      .sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target))[0];
+    if (next) { exStart({ kind: "puzzle", ...next }); return; }
+  }
   const items = exItems();
   if (ex.sub === "review") {
     const queue = items.filter((c) => c.in_queue);
@@ -769,6 +843,7 @@ function markPuzzleMissed(item) {
 
 async function exPuzzleMove(item, uci, prev) {
   const r = await api(`/api/exercises/puzzle/${item.id}/check`, { step: ex.step, move: uci });
+  onRatingUpdate(r.rating);
   if (!r.correct) {
     markPuzzleMissed(item);
     ex.failed = true;
@@ -935,6 +1010,7 @@ async function exShowSolution() {
     store.set("streak", 0); renderExStats();
     try {
       const r = await api(`/api/exercises/puzzle/${item.id}/hint`, { step: ex.step, move: "" });
+      onRatingUpdate(r.rating);
       ex.board.set({ fen: ex.board.fen, legal: ex.board.legal, interactive: true, flipped: ex.board.flipped, check: ex.board.check,
         lastMove: ex.board.lastMove, marks: { [r.move.slice(0, 2)]: "hint", [r.move.slice(2, 4)]: "hint" } });
       setStatus($("ex-result"), "💡 Mova a peça destacada para a casa destacada.");
@@ -1319,6 +1395,7 @@ async function renderHome() {
   let cur;
   try { cur = currentTrack((await getCurriculum()).tracks); } catch (e) { toast(e.message); return; }
   loadExercises().then(renderHomeMetrics.bind(null, cur)).catch(() => {});
+  api("/api/puzzles/rating").then((r) => { ex.rating = r; renderHomeMetrics(cur); }).catch(() => {});
 
   $("home-track-title").textContent = `Trilha ${cur.id} · ${cur.title}`;
   $("home-track-sub").textContent = `${cur.min_rating}–${cur.max_rating} Elo · ${cur.focus.slice(0, 2).join(" · ")}`;
@@ -1365,7 +1442,18 @@ function renderHomeMetrics(cur) {
       bl != null && bl < (cur.max_blunders_per_game ?? 1)),
     metric("Acerto tático", tac == null ? null : tac + "%", cur.min_tactics_accuracy != null ? `meta > ${cur.min_tactics_accuracy}%` : `trilha ${cur.id}`,
       tac != null && tac > (cur.min_tactics_accuracy ?? 70)),
+    tacticalRatingMetric(cur),
   );
+}
+
+function tacticalRatingMetric(cur) {
+  const r = ex.rating;
+  const played = r && r.games > 0;
+  const box = el("div", { class: "metric" + (played && !r.provisional ? (r.rating >= cur.min_rating ? " good" : " bad") : "") },
+    el("div", { class: "v" }, played ? `${r.rating}${r.provisional ? "?" : ""}` : "—"), el("div", { class: "l" }, "Rating tático"),
+    el("div", { class: "g muted" }, !played ? "resolva puzzles para medir" : r.provisional ? `provisório · ${r.games} puzzle(s)` : `±${r.rd} · ${r.games} puzzles`));
+  box.title = "Glicko-2: só a primeira tentativa de cada puzzle conta. Errar ou pedir dica conta como derrota.";
+  return box;
 }
 
 // ============================================================ EVENTOS ====
@@ -1420,7 +1508,7 @@ $("rating").addEventListener("change", () => {
   if ($("tracks").classList.contains("active")) loadCurriculum();
   if ($("home").classList.contains("active")) renderHome();
   if (state.game) renderSummary();
-  if (ex.data) { $("ex-track").value = currentTrackId(); renderExList(); renderExStats(); }
+  if (ex.data && $("ex-track").value !== AUTO) { $("ex-track").value = currentTrackId(); renderExList(); renderExStats(); }
 });
 function renderSoundBtn() { $("sound-toggle").textContent = Sound.enabled ? "🔊" : "🔇"; }
 $("sound-toggle").addEventListener("click", () => {

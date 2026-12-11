@@ -92,7 +92,7 @@ details.card[open] > summary { margin-bottom: 10px; }
 .routine li.done .ck { background: var(--accent); border-color: var(--accent); color: #0f1410; font-weight: 800; }
 .routine li .t b { display: block; font-size: 14px; } .routine li .t span { font-size: 12px; color: var(--muted); }
 .routine li .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
-.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
 .metric { background: var(--panel-2); border-radius: 8px; padding: 10px; text-align: center; }
 .metric .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .metric .l { font-size: 12px; color: var(--muted); }
@@ -246,7 +246,7 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
   .tab.active { box-shadow: none; background: transparent; border-color: transparent; color: var(--accent); }
   main { padding: 12px; }
   .card { padding: 13px; }
-  .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .metric .v { font-size: 18px; }
   #ex-track-wrap { margin-left: 0; }
   .board-with-eval { grid-template-columns: 14px 1fr; width: calc(var(--board) + 20px); }
@@ -307,3 +307,8 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .filter-chip { background: var(--panel-2); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .filter-chip button { padding: 0 6px; border: 0; background: none; }
 @media (max-width: 980px) { .weak-cols { grid-template-columns: minmax(0, 1fr); } }
+
+.ex-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.rating-chip { background: var(--panel-2); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: help; }
+.rating-chip .delta.up { color: var(--accent); }
+.rating-chip .delta.down { color: var(--mistake); }

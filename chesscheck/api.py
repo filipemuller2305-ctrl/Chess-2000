@@ -9,14 +9,14 @@ from pathlib import Path
 from typing import Literal
 
 import chess
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import curriculum, exercises, review
+from . import curriculum, exercises, puzzle_rating, review
 from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
@@ -350,7 +350,14 @@ def list_exercises() -> dict:
 
 
 @app.post("/api/exercises/puzzle/{puzzle_id}/check")
-def check_puzzle(puzzle_id: str, body: PuzzleCheckIn) -> dict:
+def check_puzzle(
+    puzzle_id: str, body: PuzzleCheckIn, s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    """Confere um lance do puzzle.
+
+    A primeira tentativa de cada puzzle mexe no rating tático: o primeiro lance
+    errado é derrota; terminar sem erro (e sem dica) é vitória.
+    """
     puzzle = exercises.get_puzzle(puzzle_id)
     if puzzle is None:
         raise HTTPException(404, "Exercício não encontrado.")
@@ -359,6 +366,11 @@ def check_puzzle(puzzle_id: str, body: PuzzleCheckIn) -> dict:
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     out = result.to_dict()
+    out["rating"] = None
+    if not result.correct:
+        out["rating"] = puzzle_rating.record_attempt(s, user, puzzle, win=False, reason="wrong")
+    elif result.done:
+        out["rating"] = puzzle_rating.record_attempt(s, user, puzzle, win=True, reason="solved")
     board = chess.Board(result.fen)
     out["legal_moves"] = [m.uci() for m in board.legal_moves]
     out["is_check"] = board.is_check()
@@ -366,15 +378,45 @@ def check_puzzle(puzzle_id: str, body: PuzzleCheckIn) -> dict:
 
 
 @app.post("/api/exercises/puzzle/{puzzle_id}/hint")
-def puzzle_hint(puzzle_id: str, body: PuzzleCheckIn) -> dict:
-    """Lance correto do passo atual (o campo `move` é ignorado)."""
+def puzzle_hint(
+    puzzle_id: str, body: PuzzleCheckIn, s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    """Lance correto do passo atual (o campo `move` é ignorado).
+
+    Na primeira tentativa, pedir dica conta como derrota no rating tático.
+    """
     puzzle = exercises.get_puzzle(puzzle_id)
     if puzzle is None:
         raise HTTPException(404, "Exercício não encontrado.")
     sol = puzzle["solution"]
     if body.step < 0 or body.step >= len(sol) or body.step % 2:
         raise HTTPException(422, "Passo inválido.")
-    return {"move": sol[body.step]}
+    rating = puzzle_rating.record_attempt(s, user, puzzle, win=False, reason="hint")
+    return {"move": sol[body.step], "rating": rating}
+
+
+@app.get("/api/puzzles/rating")
+def get_puzzle_rating(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Rating tático (Glicko-2) do jogador."""
+    return puzzle_rating.get_rating(s, user)
+
+
+@app.get("/api/puzzles/suggested")
+def suggested_puzzles(
+    limit: int = Query(20, ge=1, le=100),
+    theme: list[str] = Query(default_factory=list, description="Filtra por tema (pode repetir)"),
+    s: Session = Depends(get_session),
+    user: int = Depends(current_user),
+) -> dict:
+    """Puzzles ainda não tentados, perto do seu rating tático."""
+    return puzzle_rating.suggested(s, user, limit=limit, themes=theme)
+
+
+@app.get("/api/puzzles/history")
+def puzzle_history(
+    limit: int = Query(30, ge=1, le=200), s: Session = Depends(get_session), user: int = Depends(current_user)
+) -> dict:
+    return {"attempts": puzzle_rating.history(s, user, limit)}
 
 
 @app.post("/api/exercises/drill/{drill_id}/move")

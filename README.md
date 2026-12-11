@@ -174,6 +174,25 @@ Na resolução, vale o lance da solução ou qualquer lance que dê mate. Para g
 python scripts/generate_puzzles.py --games 800 --per-track 40
 ```
 
+#### Rating tático (Glicko-2)
+
+Cada jogador tem um rating de puzzles calculado com o Glicko-2 (`chesscheck/glicko.py`,
+algoritmo de Glickman, 2013), como no Lichess:
+
+- Só a **primeira tentativa** de cada puzzle conta. Quem decide o resultado é o servidor.
+- Vitória: resolver sem errar e sem dica. Derrota: errar um lance ou pedir dica.
+- O adversário é o puzzle. Os do Lichess usam o rating deles (desvio 80). Os locais
+  usam o meio da trilha (desvio 150).
+- O rating inicial é o Elo informado pelo jogador, com desvio 250. Acima de 110 de
+  desvio, o rating aparece como provisório (`1180?`).
+- Cada dia sem jogar aumenta o desvio (um período do Glicko-2 = 1 dia). O desvio
+  fica entre 45 e 350.
+
+Em Exercícios › Táticas, a opção **Para você** do seletor mostra puzzles ainda não
+tentados perto do seu rating. A janela começa em ±100 e cresce até ter puzzles
+suficientes. O treino por motivo (painel de pontos fracos) usa a mesma seleção,
+filtrada pelos temas. As trilhas fixas continuam disponíveis no seletor.
+
 ## Instalação
 
 ```bash
@@ -218,8 +237,11 @@ estiver instalado.
 | POST | `/api/play/state` | estado e lances legais (`start_fen` + `moves`) |
 | POST | `/api/play/move` | aplica seu lance (com classificação) e devolve a resposta da IA |
 | GET | `/api/exercises` | puzzles (sem a solução) e drills de finais |
-| POST | `/api/exercises/puzzle/{id}/check` | confere um lance do puzzle |
-| POST | `/api/exercises/puzzle/{id}/hint` | lance correto do passo atual |
+| POST | `/api/exercises/puzzle/{id}/check` | confere um lance do puzzle; na 1ª tentativa, atualiza o rating tático |
+| POST | `/api/exercises/puzzle/{id}/hint` | lance correto do passo atual (na 1ª tentativa, conta como derrota) |
+| GET | `/api/puzzles/rating` | rating tático (Glicko-2): rating, desvio, nº de puzzles, provisório |
+| GET | `/api/puzzles/suggested` | puzzles não tentados perto do rating (`limit`, `theme` repetível) |
+| GET | `/api/puzzles/history` | últimas tentativas e rating depois de cada uma |
 | POST | `/api/exercises/drill/{id}/move` | lance no drill de final; a engine responde |
 | GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
 | GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
