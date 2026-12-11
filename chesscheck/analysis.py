@@ -12,6 +12,10 @@ import chess.pgn
 from .classifier import Classification, classify_move, is_sacrifice
 from .engine import Analyzer, PositionEval
 from .openings import book_match
+from .taxonomy import LINE_PLIES, classify_error
+
+# Rótulos que recebem a taxonomia de erro.
+TAGGED_LABELS = {"Mistake", "Blunder", "Miss"}
 
 # Limite usado no cálculo de CPL para que mates não distorçam a média.
 CPL_CAP = 1000
@@ -38,6 +42,9 @@ class MoveAnalysis:
     best_engine_uci: str | None = None
     pv_uci: list[str] = field(default_factory=list)
     eval_second_best: float | None = None  # POV de quem jogou
+    refutation_uci: list[str] = field(default_factory=list)  # linha após o lance
+    # Taxonomia do erro (Mistake, Blunder e Miss): ver chesscheck/taxonomy.py.
+    tags: dict | None = None
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -174,6 +181,17 @@ def analyze_game(
         side.counts[cls.label] = side.counts.get(cls.label, 0) + 1
         loss_totals[mover] += cp_loss
 
+        pv_uci = [m.uci() for m in ev_before.pv[:8]]
+        refutation_uci = [m.uci() for m in ev_after.pv[:8]]
+        tags = None
+        if cls.label in TAGGED_LABELS:
+            # Linhas truncadas escondem a tática: completa antes de classificar.
+            pv_uci = [m.uci() for m in analyzer.extend_line(before, ev_before.pv[:8], LINE_PLIES)]
+            refutation_uci = [m.uci() for m in analyzer.extend_line(after, ev_after.pv[:8], LINE_PLIES)]
+            tags = classify_error(
+                before.fen(), mv.uci(), pv_uci, refutation_uci, best_cp, played_cp
+            ).to_dict()
+
         results.append(
             MoveAnalysis(
                 ply=i + 1,
@@ -194,8 +212,10 @@ def analyze_game(
                 classification=cls,
                 opening=opening,
                 best_engine_uci=ev_before.best_move.uci() if ev_before.best_move else None,
-                pv_uci=[m.uci() for m in ev_before.pv[:8]],
+                pv_uci=pv_uci,
                 eval_second_best=ev_before.second_best_cp,
+                refutation_uci=refutation_uci,
+                tags=tags,
             )
         )
 

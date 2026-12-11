@@ -100,6 +100,21 @@ function badge(label) {
   return el("span", { class: "badge", style: `background:${COLORS[label]}` }, LABELS_PT[label] || label);
 }
 
+/** Rótulos da taxonomia de erros (carregados do servidor no início). */
+let TAX = { phases: {}, kinds: {}, motifs: {} };
+async function loadTaxonomy() {
+  try { TAX = await api("/api/taxonomy"); } catch { /* sem rótulos: mostra os códigos */ }
+}
+
+/** Chips com o tipo, os motivos e a fase de um erro. */
+function tagChips(tags) {
+  if (!tags) return null;
+  return el("div", { class: "tagline" },
+    el("span", { class: "tag kind" }, TAX.kinds[tags.kind] || tags.kind),
+    ...(tags.motifs || []).map((m) => el("span", { class: "tag" }, TAX.motifs[m] || m)),
+    el("span", { class: "tag" }, TAX.phases[tags.phase] || tags.phase));
+}
+
 function setStatus(node, text, kind = "") {
   node.className = "status " + kind;
   node.textContent = text;
@@ -453,6 +468,8 @@ const ex = {
   failed: false, done: false, drillMoves: [], busy: false,
   // revisão espaçada
   cards: [], stats: null, reviewMoves: [], hint: false, hintStage: 0, t0: 0,
+  // treino por motivo (vindo do painel de pontos fracos): { label, themes }
+  filter: null,
 };
 
 function exInit() {
@@ -476,10 +493,30 @@ async function loadExercises() {
 async function exSelectSub(sub) {
   document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === sub));
   ex.sub = sub;
-  $("ex-track-wrap").hidden = ex.sub === "review";
+  if (sub !== "tactics") ex.filter = null;
+  renderExFilter();
   ex.current = null;
   if (sub === "review") await loadCards();
   renderExList(); renderExStats(); exNext();
+}
+
+function renderExFilter() {
+  const chip = $("ex-filter");
+  const on = ex.sub === "tactics" && ex.filter;
+  chip.hidden = !on;
+  $("ex-track-wrap").hidden = ex.sub === "review" || !!on;
+  if (on) chip.replaceChildren(`Treino: ${ex.filter.label}`,
+    el("button", { title: "Remover filtro", onclick: () => { ex.filter = null; exSelectSub("tactics"); } }, "✕"));
+}
+
+/** Abre as táticas filtradas pelos temas de um ponto fraco. */
+async function trainMotif(label, themes) {
+  if (!$("exercises").classList.contains("active")) switchTab("exercises");
+  try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  await exSelectSub("tactics");
+  ex.filter = { label, themes };
+  ex.current = null;
+  renderExFilter(); renderExList(); renderExStats(); exNext();
 }
 
 /** Abre a Revisão de hoje (Exercícios › Revisão). */
@@ -513,6 +550,14 @@ function currentTrackId() {
 
 function exItems() {
   const track = parseInt($("ex-track").value, 10);
+  if (ex.sub === "tactics" && ex.filter) {
+    // Todos os puzzles do tema, começando pelos da trilha atual.
+    const themes = new Set(ex.filter.themes);
+    const cur = currentTrackId();
+    return ex.data.puzzles.filter((p) => p.themes.some((t) => themes.has(t)))
+      .sort((a, b) => Math.abs(a.track - cur) - Math.abs(b.track - cur) || a.track - b.track || a.id.localeCompare(b.id))
+      .map((p) => ({ kind: "puzzle", ...p }));
+  }
   if (ex.sub === "tactics") return ex.data.puzzles.filter((p) => p.track === track).map((p) => ({ kind: "puzzle", ...p }));
   if (ex.sub === "drills") return ex.data.drills.filter((d) => d.track <= track).map((d) => ({ kind: "drill", ...d }));
   return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
@@ -579,7 +624,7 @@ function renderExStats() {
   const solved = items.filter((i) => results[i.id]).length;
   const first = items.filter((i) => results[i.id] && results[i.id].first).length;
   $("ex-progress").style.width = items.length ? (100 * solved / items.length) + "%" : "0";
-  const what = ex.sub === "tactics" ? `Trilha ${$("ex-track").value}` : "finais";
+  const what = ex.sub === "tactics" ? (ex.filter ? ex.filter.label : `Trilha ${$("ex-track").value}`) : "finais";
   $("ex-stats").textContent = items.length
     ? `${solved}/${items.length} resolvidos (${what})` + (solved ? ` · ${Math.round(100 * first / solved)}% de primeira` : "")
     : "";
@@ -655,8 +700,10 @@ async function exStart(item) {
   setStatus($("ex-result"), "");
   $("ex-next").classList.remove("primary");
   renderExList();
+  const token = ex.startToken = (ex.startToken || 0) + 1;
   let st;
   try { st = await api("/api/play/state", { start_fen: ex.fen, moves: [] }); } catch (e) { toast(e.message); return; }
+  if (token !== ex.startToken) return; // outro exercício foi aberto enquanto carregava
   const userWhite = st.turn === "white";
   ex.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: item.last_move || null, flipped: !userWhite, interactive: true, check: st.is_check });
   const side = userWhite ? "Brancas" : "Pretas";
@@ -681,6 +728,7 @@ async function exStart(item) {
       $("ex-prompt").replaceChildren(el("b", {}, `${side} jogam. Encontre um lance melhor.`),
         el("span", { class: "muted" }, ` Na partida você jogou ${item.played_san}` + (item.label ? ` (${LABELS_PT[item.label]})` : "") + `.${cont}${free}`));
     }
+    if (item.tags) $("ex-prompt").append(tagChips(item.tags));
     if (item.suspended) setStatus($("ex-result"), "⛔ Ponto cego: você errou este card muitas vezes e ele saiu da fila. ", "error");
     if (item.suspended) $("ex-result").append(el("button", { class: "small-btn", onclick: () => cardUnsuspend(item) }, "Reativar"));
   }
@@ -984,6 +1032,7 @@ function showPly(ply) {
     el("p", { class: "muted small" }, `Win% ${c.win_pct_best}% → ${c.win_pct_played}%  ·  ΔXP ${(c.delta_xp * 100).toFixed(1)}%  ·  CPL ${m.cp_loss}`),
   ];
   if (m.opening) info.push(el("p", { class: "muted" }, "📖 " + m.opening));
+  if (m.tags) info.push(tagChips(m.tags));
   if (m.best_engine_move && m.best_engine_move !== m.san && c.label !== "Book")
     info.push(el("p", {}, "Melhor lance: ", el("b", {}, m.best_engine_move), el("span", { class: "muted" }, "  " + m.pv_line.join(" "))));
   if (state.game.turning_point_ply === m.ply) info.push(el("p", { class: "fail" }, "⚠ Ponto de virada da partida."));
@@ -1227,8 +1276,40 @@ async function renderHomeReview() {
   $("home-review-foot").textContent = parts.join(" · ");
 }
 
+function weakBars(title, rows) {
+  return el("div", {}, el("h4", {}, title), ...(rows.length ? rows.slice(0, 5).map((r) => el("div", { class: "wbar" },
+    el("span", {}, r.label), el("span", { class: "pct" }, r.pct + "%"),
+    el("div", { class: "track" }, el("div", { style: `width:${r.pct}%` })))) : [el("p", { class: "muted small" }, "—")]));
+}
+
+async function renderHomeWeak() {
+  let w;
+  try { w = await api("/api/weaknesses"); } catch { return; }
+  const body = [];
+  if (w.untagged) body.push(el("p", { class: "small" }, `${w.untagged} card(s) antigo(s) ainda sem classificação. `,
+    el("button", { class: "small-btn", onclick: async (e) => {
+      e.target.disabled = true; e.target.textContent = "Classificando...";
+      try { await api("/api/review/retag", {}); } catch (err) { toast(err.message); }
+      renderHomeWeak();
+    } }, "Classificar agora")));
+  if (!w.total_errors) {
+    body.push(el("p", { class: "muted" }, "Nenhum erro classificado ainda. Analise suas partidas para ver onde você mais erra."));
+  } else {
+    body.push(el("p", { class: "weak-head" }, w.headline ? w.headline.text
+      : `${w.total_errors} erro(s) classificado(s). Com pelo menos 5, o painel aponta uma tendência.`));
+    body.push(el("div", { class: "weak-cols" },
+      weakBars("Motivo", w.by_motif), weakBars("Tipo", w.by_kind), weakBars("Fase", w.by_phase)));
+    const actions = w.recommendations.filter((r) => r.puzzles).map((r) =>
+      el("button", { onclick: () => trainMotif(r.label, r.themes) }, `Treinar: ${r.label} (${r.puzzles})`));
+    if (w.endgame_drills) actions.push(el("button", { onclick: async () => { switchTab("exercises"); await exSelectSub("drills"); } }, "Treinar finais"));
+    if (actions.length) body.push(el("div", { class: "weak-actions" }, ...actions));
+  }
+  $("home-weak-body").replaceChildren(...body);
+}
+
 async function renderHome() {
   renderHomeReview();
+  renderHomeWeak();
   let cur;
   try { cur = currentTrack((await getCurriculum()).tracks); } catch (e) { toast(e.message); return; }
   loadExercises().then(renderHomeMetrics.bind(null, cur)).catch(() => {});
@@ -1346,7 +1427,7 @@ $("sound-toggle").addEventListener("click", () => {
 $("home-review-go").addEventListener("click", openReview);
 
 async function boot() {
-  await syncState();
+  await Promise.all([syncState(), loadTaxonomy()]);
   $("rating").value = store.get("rating", 1200);
   renderSoundBtn();
   state.board = new ChessBoard($("board"), { onMove: anMove });

@@ -560,6 +560,36 @@ def review_unsuspend(card_id: int, s: Session = Depends(get_session), user: int 
     return review.public_card(card, utcnow())
 
 
+@app.post("/api/review/retag")
+def review_retag(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Classifica pela taxonomia os cards sem tags (ex.: migrados do navegador)."""
+    try:
+        return review.retag_cards(s, user)
+    except EngineNotFound as e:
+        raise HTTPException(503, str(e)) from e
+
+
+# ------------------------------------------------------------- taxonomia --
+
+@app.get("/api/taxonomy")
+def taxonomy_labels() -> dict:
+    """Rótulos em português dos códigos da taxonomia de erros."""
+    from . import taxonomy
+
+    return {
+        "version": taxonomy.TAXONOMY_VERSION,
+        "phases": taxonomy.PHASE_PT,
+        "kinds": taxonomy.KIND_PT,
+        "motifs": taxonomy.MOTIF_PT,
+    }
+
+
+@app.get("/api/weaknesses")
+def weaknesses(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Perfil de fraquezas: tipo, fase e motivo dos erros das suas partidas."""
+    return review.weaknesses(s, user)
+
+
 # ------------------------------------------------- estado do jogador ------
 
 @app.get("/api/user/state")

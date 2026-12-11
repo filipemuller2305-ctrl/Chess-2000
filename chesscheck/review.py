@@ -34,6 +34,17 @@ from .analysis import GameAnalysis, MoveAnalysis, parse_pgn
 from .classifier import ONLY_MOVE_GAP
 from .db import Card, Game, Review, set_state, get_state, utcnow
 from .engine import Analyzer
+from .exercises import get_puzzle, load_puzzles
+from .taxonomy import (
+    KIND_PT,
+    LINE_PLIES,
+    MOTIF_PT,
+    PHASE_PT,
+    PUZZLE_THEME_MOTIF,
+    TAXONOMY_VERSION,
+    classify_error,
+    puzzle_tags,
+)
 from .winprob import centipawns_to_win_pct
 
 # Rótulos que viram card.
@@ -290,6 +301,7 @@ def save_game_cards(
                     "eval_after": m.eval_after,
                     "best_san": m.best_engine_move,
                     "pv_san": m.pv_line,
+                    "tags": m.tags,
                 },
             )
         )
@@ -322,6 +334,7 @@ def add_puzzle_card(s: Session, user_id: int, puzzle: dict, now: datetime | None
             "mate_in": puzzle.get("mate_in"),
             "last_move": puzzle.get("last_move"),
             "track": puzzle.get("track"),
+            "tags": puzzle_tags(puzzle).to_dict(),
         },
     )
     s.add(card)
@@ -464,6 +477,7 @@ def public_card(card: Card, now: datetime, in_queue: bool = False) -> dict:
         "mate_in": meta.get("mate_in"),
         "last_move": meta.get("last_move"),
         "puzzle_id": card.ref if card.source == "puzzle" else None,
+        "tags": meta.get("tags"),
         "due": card.due.isoformat(),
         "due_now": is_due(card, now),
         "in_queue": in_queue,
@@ -632,3 +646,169 @@ def interval_text(due: datetime, now: datetime) -> str:
         return f"{round(secs / 3600)} h"
     days = round(secs / 86400)
     return "1 dia" if days == 1 else f"{days} dias"
+
+
+# ------------------------------------------------------------- taxonomia --
+
+def needs_tags(card: Card) -> bool:
+    tags = (card.meta or {}).get("tags")
+    return not tags or tags.get("version", 0) < TAXONOMY_VERSION
+
+
+def retag_cards(s: Session, user_id: int, depth: int = 12, limit: int = 50) -> dict:
+    """Classifica (ou reclassifica) cards sem tags ou com versão antiga.
+
+    Cards de erro precisam da engine (linha do melhor lance e refutação);
+    cards de puzzle usam os temas do puzzle.
+    """
+    cards = [c for c in s.scalars(select(Card).where(Card.user_id == user_id)) if needs_tags(c)]
+    todo, rest = cards[:limit], max(0, len(cards) - limit)
+    done = 0
+    with ExitStack() as stack:
+        az = _LazyAnalyzer(stack, depth)
+        for card in todo:
+            meta = dict(card.meta or {})
+            if card.source == "puzzle":
+                puzzle = get_puzzle(card.ref or "")
+                if puzzle is None:
+                    continue
+                meta["tags"] = puzzle_tags(puzzle).to_dict()
+            else:
+                board = chess.Board(card.fen)
+                played = chess.Move.from_uci(card.played_uci)
+                after = board.copy(stack=False)
+                after.push(played)
+                ev_before = az.get().evaluate(board, multipv=1)
+                ev_after = az.get().evaluate(after, multipv=1)
+                is_best = ev_before.best_move == played
+                played_cp = ev_before.eval_cp if is_best else -ev_after.eval_cp
+                meta.setdefault("eval_before", ev_before.eval_cp)
+                meta.setdefault("eval_after", played_cp)
+                best_line = az.get().extend_line(board, ev_before.pv[:8], LINE_PLIES)
+                refutation = az.get().extend_line(after, ev_after.pv[:8], LINE_PLIES)
+                meta["tags"] = classify_error(
+                    card.fen,
+                    card.played_uci,
+                    [m.uci() for m in best_line],
+                    [m.uci() for m in refutation],
+                    ev_before.eval_cp,
+                    played_cp,
+                ).to_dict()
+            card.meta = meta  # novo dict: o SQLAlchemy detecta a mudança
+            done += 1
+    s.commit()
+    return {"retagged": done, "remaining": rest}
+
+
+# Tema dos puzzles locais por motivo (recomendação de treino).
+MOTIF_PUZZLE_THEMES: dict[str, list[str]] = {}
+for _theme, _motif in PUZZLE_THEME_MOTIF.items():
+    MOTIF_PUZZLE_THEMES.setdefault(_motif, []).append(_theme)
+MOTIF_PUZZLE_THEMES.setdefault("hanging_piece", MOTIF_PUZZLE_THEMES.get("capture", []))
+
+PHASE_IN = {"opening": "na abertura", "middlegame": "no meio-jogo", "endgame": "no final"}
+# Manchete quando o erro não tem motivo tático (tipo posicional ou conversão).
+KIND_HEADLINE = {
+    "tactical_defensive": "permitiram uma tática",
+    "tactical_offensive": "perderam uma tática",
+    "conversion": "deixaram escapar uma vantagem",
+    "calculation": "foram erros de cálculo em linhas longas",
+    "positional": "são posicionais",
+}
+# Mínimo de erros para afirmar uma tendência.
+MIN_ERRORS_FOR_HEADLINE = 5
+
+
+def _rows(counter: dict[str, int], total: int, names: dict[str, str]) -> list[dict]:
+    return [
+        {"code": k, "label": names.get(k, k), "count": n, "pct": round(100 * n / total) if total else 0}
+        for k, n in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
+
+
+def weaknesses(s: Session, user_id: int) -> dict:
+    """Perfil de fraquezas a partir dos erros das partidas (cards de erro).
+
+    Cada erro conta uma vez por ocorrência: o card mais as vezes em que o mesmo
+    erro se repetiu em outra partida (revisões com `source="game"`).
+    """
+    cards = s.scalars(select(Card).where(Card.user_id == user_id, Card.source == "mistake")).all()
+    repeats = dict(
+        s.execute(
+            select(Review.card_id, func.count())
+            .where(Review.user_id == user_id, Review.source == "game")
+            .group_by(Review.card_id)
+        ).all()
+    )
+    kinds: dict[str, int] = {}
+    phases: dict[str, int] = {}
+    motifs: dict[str, int] = {}
+    labels: dict[str, int] = {}
+    combos: dict[tuple[str, str, str], int] = {}  # (rótulo, motivo ou tipo, fase)
+    total = untagged = 0
+    for c in cards:
+        tags = (c.meta or {}).get("tags")
+        if not tags or needs_tags(c):
+            untagged += 1
+            continue
+        n = 1 + repeats.get(c.id, 0)
+        total += n
+        label = (c.meta or {}).get("label") or "Mistake"
+        kinds[tags["kind"]] = kinds.get(tags["kind"], 0) + n
+        phases[tags["phase"]] = phases.get(tags["phase"], 0) + n
+        labels[label] = labels.get(label, 0) + n
+        for m in tags.get("motifs", []):
+            motifs[m] = motifs.get(m, 0) + n
+        for key in tags.get("motifs") or [tags["kind"]]:
+            for lab in (label, "*"):
+                combo = (lab, key, tags["phase"])
+                combos[combo] = combos.get(combo, 0) + n
+
+    headline = None
+    if total >= MIN_ERRORS_FOR_HEADLINE:
+        blunders = labels.get("Blunder", 0)
+        scope = "Blunder" if blunders >= MIN_ERRORS_FOR_HEADLINE else "*"
+        base = blunders if scope == "Blunder" else total
+        (lab, key, phase), n = max(
+            ((k, v) for k, v in combos.items() if k[0] == scope), key=lambda kv: (kv[1], kv[0])
+        )
+        what = f"envolvem {MOTIF_PT[key].lower()}" if key in MOTIF_PT else KIND_HEADLINE[key]
+        group = "das suas capivaradas" if scope == "Blunder" else "dos seus erros"
+        headline = {
+            "text": f"{round(100 * n / base)}% {group} {what} {PHASE_IN[phase]}.",
+            "key": key,
+            "phase": phase,
+            "count": n,
+            "of": base,
+        }
+
+    # Até 3 treinos, um por conjunto de temas (motivos que levam aos mesmos
+    # puzzles, como peça pendurada e peça desprotegida, viram um treino só).
+    recommendations: list[dict] = []
+    for row in _rows(motifs, total, MOTIF_PT):
+        themes = MOTIF_PUZZLE_THEMES.get(row["code"], [])
+        same = next((r for r in recommendations if r["themes"] == themes), None) if themes else None
+        if same is not None:
+            same["label"] += f" / {row['label']}"
+            continue
+        if len(recommendations) == 3:
+            break
+        recommendations.append({
+            "motif": row["code"],
+            "label": row["label"],
+            "themes": themes,
+            "puzzles": sum(1 for p in load_puzzles() if set(p["themes"]) & set(themes)),
+        })
+
+    return {
+        "total_errors": total,
+        "untagged": untagged,
+        "enough_data": total >= MIN_ERRORS_FOR_HEADLINE,
+        "headline": headline,
+        "by_kind": _rows(kinds, total, KIND_PT),
+        "by_phase": _rows(phases, total, PHASE_PT),
+        "by_motif": _rows(motifs, total, MOTIF_PT),
+        "by_label": _rows(labels, total, {}),
+        "recommendations": recommendations,
+        "endgame_drills": phases.get("endgame", 0) >= max(2, total // 4) if total else False,
+    }

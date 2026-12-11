@@ -74,6 +74,40 @@ Implementada em `chesscheck/review.py`, com o agendador FSRS (pacote `fsrs`).
   Numa amostra de 6 partidas, ele descartou 64% dos erros, inclusive metade das
   capivaradas.
 
+### Taxonomia de erros
+
+Implementada em `chesscheck/taxonomy.py`. Cada lance seu rotulado Mistake, Blunder
+ou Miss recebe:
+
+- **fase:**
+  - *final*: até 6 peças (cavalos, bispos, torres e damas);
+  - *abertura*: mais de 10 peças, fileiras de trás ainda cheias e até o lance 15;
+  - *meio-jogo*: o resto.
+- **tipo** (o primeiro que se aplica):
+  - *permitiu uma tática*: mate ou perda de material forçada para o adversário;
+  - *perdeu uma tática*: mate ou ganho de material que você não viu;
+  - *deixou escapar a vantagem*: de ganho (Win% ≥ 80) para não ganho (< 75), sem tática;
+  - *erro de cálculo*: perda de 2 peões ou mais sem tática em 6 meios-lances, ou seja,
+    a consequência vem numa linha mais longa;
+  - *posicional*: perda menor, sem tática.
+- **motivos:** mate, peça pendurada, garfo/duplo ataque, ataque descoberto,
+  promoção, peça desprotegida, combinação de material.
+
+A tática é medida pela diferença de material entre a linha jogada (seu lance +
+refutação) e a linha da engine, nos primeiros 6 meios-lances. Ela conta a recaptura
+pendente quando a linha para no meio de uma troca. Linhas que o Stockfish devolve
+truncadas são completadas antes da classificação (`Analyzer.extend_line`).
+
+Os códigos gravados nos cards são estáveis. Os rótulos em português ficam à parte.
+Ao mudar uma regra, aumente `TAXONOMY_VERSION`: os cards antigos aparecem como "sem
+classificação", e o painel oferece reclassificá-los (`POST /api/review/retag`).
+
+O painel **Seus pontos fracos** (Início) mostra a distribuição por motivo, tipo e
+fase. Um erro repetido em outra partida conta de novo. Com 5 erros ou mais, o painel
+aponta a tendência principal, por exemplo "40% das suas capivaradas envolvem peça
+pendurada no meio-jogo". Ele também oferece botões de treino que abrem as táticas
+filtradas pelo tema.
+
 ### Persistência
 
 Usa SQLAlchemy com migrações do Alembic (`chesscheck/migrations`), aplicadas
@@ -170,6 +204,9 @@ estiver instalado.
 | POST | `/api/review/{card_id}/hint` | casa da peça que deve ser movida |
 | POST | `/api/review/{card_id}/give-up` | mostra a solução (nota Again) |
 | POST | `/api/review/{card_id}/unsuspend` | reativa um ponto cego |
+| POST | `/api/review/retag` | classifica pela taxonomia os cards sem tags ou de versão antiga |
+| GET | `/api/weaknesses` | perfil de fraquezas e treinos recomendados |
+| GET | `/api/taxonomy` | rótulos em português dos códigos da taxonomia |
 | GET/PUT | `/api/user/state[/{key}]` | progresso do front (resultados, sequência, rating, log) |
 | POST | `/api/import` | migra o `localStorage` antigo |
 | GET | `/api/curriculum` | trilhas, protocolo CCAT, rotina diária e método de análise |

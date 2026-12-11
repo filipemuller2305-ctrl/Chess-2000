@@ -120,6 +120,33 @@ class Analyzer:
         return ev
 
 
+    def extend_line(self, board: chess.Board, line: list[chess.Move], min_plies: int, max_calls: int = 3) -> list[chess.Move]:
+        """Completa uma linha principal curta até `min_plies` meios-lances.
+
+        O Stockfish às vezes devolve a PV truncada (corte por tabela de hash).
+        Aqui a linha é continuada avaliando a posição em que ela parou.
+        """
+        out = []
+        b = board.copy(stack=False)
+        for mv in line:
+            if mv not in b.legal_moves:
+                break
+            out.append(mv)
+            b.push(mv)
+        calls = 0
+        while len(out) < min_plies and calls < max_calls and not b.is_game_over():
+            ev = self.evaluate(b, multipv=1)
+            calls += 1
+            if not ev.pv:
+                break
+            for mv in ev.pv:
+                if len(out) >= min_plies or mv not in b.legal_moves:
+                    break
+                out.append(mv)
+                b.push(mv)
+        return out
+
+
 def analyze_position_with_stockfish(
     board: chess.Board, engine_path: str | None = None, time_limit: float = 0.5
 ) -> dict:
