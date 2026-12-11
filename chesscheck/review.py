@@ -35,6 +35,8 @@ from .classifier import ONLY_MOVE_GAP
 from .db import Card, Game, Review, set_state, get_state, utcnow
 from .engine import Analyzer
 from .exercises import get_puzzle, load_puzzles
+from .lessons import BY_ID as LESSON_BY_ID
+from .lessons import lesson_for
 from .quiet import THEME as QUIET_THEME
 from .taxonomy import (
     KIND_PT,
@@ -818,15 +820,30 @@ def weaknesses(s: Session, user_id: int) -> dict:
             "puzzles": sum(1 for p in load_puzzles() if QUIET_THEME in p["themes"]),
         })
 
+    # Lição de cada recomendação e da manchete; `lessons` junta as recomendadas,
+    # na ordem: manchete, treinos e o tipo de erro mais comum.
+    for rec in recommendations:
+        rec["lesson"] = lesson_for(rec["motif"])
+    if headline:
+        headline["lesson"] = lesson_for(headline["key"])
+    by_kind = _rows(kinds, total, KIND_PT)
+    rec_lessons: list[str] = []
+    for lid in ([headline["lesson"]] if headline else []) + [r["lesson"] for r in recommendations] + [
+        lesson_for(r["code"]) for r in by_kind[:1]
+    ]:
+        if lid and lid not in rec_lessons:
+            rec_lessons.append(lid)
+
     return {
         "total_errors": total,
         "untagged": untagged,
         "enough_data": total >= MIN_ERRORS_FOR_HEADLINE,
         "headline": headline,
-        "by_kind": _rows(kinds, total, KIND_PT),
+        "by_kind": by_kind,
         "by_phase": _rows(phases, total, PHASE_PT),
         "by_motif": _rows(motifs, total, MOTIF_PT),
         "by_label": _rows(labels, total, {}),
         "recommendations": recommendations,
+        "lessons": [{"id": lid, "title": LESSON_BY_ID[lid].title} for lid in rec_lessons],
         "endgame_drills": phases.get("endgame", 0) >= max(2, total // 4) if total else False,
     }

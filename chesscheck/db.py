@@ -236,6 +236,22 @@ class RepertoireNode(Base):
     last_review: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
+class LessonProgress(Base):
+    """Conjunto de prática de uma lição (ids de puzzles) e quando terminou.
+
+    O acerto de cada puzzle vem de `PuzzleAttempt`: a prática usa o mesmo
+    caminho dos puzzles comuns e conta para o rating tático.
+    """
+
+    __tablename__ = "lesson_progress"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    lesson_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    puzzle_ids: Mapped[list] = mapped_column(JSON)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
 # ----------------------------------------------------------- conexão ------
 
 _lock = threading.Lock()

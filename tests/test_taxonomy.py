@@ -157,6 +157,10 @@ def test_weaknesses_profile(s):
     assert w["headline"]["text"] == "80% das suas capivaradas envolvem peça pendurada no meio-jogo."
     rec = w["recommendations"][0]
     assert rec["motif"] == "hanging_piece" and rec["themes"] == ["Peça pendurada"] and rec["puzzles"] > 0
+    # Cada recomendação e a manchete levam à lição do tema.
+    assert rec["lesson"] == "hanging" and w["headline"]["lesson"] == "hanging"
+    assert [x["id"] for x in w["lessons"]] == ["hanging", "fork", "defense"]
+    assert w["lessons"][0]["title"] == "Peças penduradas"
 
 
 def test_recommendations_merge_motifs_with_same_puzzles(s):
@@ -188,6 +192,7 @@ def test_weaknesses_counts_repeated_errors(s):
 def test_weaknesses_empty(s):
     w = review.weaknesses(s, 1)
     assert w["total_errors"] == 0 and w["headline"] is None and not w["enough_data"]
+    assert w["lessons"] == []
 
 
 def test_puzzle_card_gets_tags(s):

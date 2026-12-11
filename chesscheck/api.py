@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import curriculum, endgames, exercises, openings, puzzle_rating, repertoire, review
+from . import curriculum, endgames, exercises, lessons, openings, puzzle_rating, repertoire, review
 from .db import DEFAULT_USER_ID, Card, ensure_user, get_session, get_state, set_state, utcnow
 from .analysis import analyze_game
 from .classifier import classify_move, is_sacrifice
@@ -719,6 +719,51 @@ def taxonomy_labels() -> dict:
 def weaknesses(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
     """Perfil de fraquezas: tipo, fase e motivo dos erros das suas partidas."""
     return review.weaknesses(s, user)
+
+
+@app.get("/api/lessons")
+def list_lessons(s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Lições temáticas com o progresso da prática e as recomendadas pelos seus erros."""
+    recommended = [x["id"] for x in review.weaknesses(s, user)["lessons"]]
+    return {"lessons": lessons.overview(s, user, recommended), "recommended": recommended}
+
+
+def _lesson_or_404(lesson_id: str) -> None:
+    if lesson_id not in lessons.BY_ID:
+        raise HTTPException(404, "Lição não encontrada.")
+
+
+@app.get("/api/lessons/{lesson_id}")
+def get_lesson(lesson_id: str, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Explicação, exemplos (com solução) e os 10 puzzles da prática (sem solução)."""
+    _lesson_or_404(lesson_id)
+    return lessons.detail(s, user, lesson_id)
+
+
+@app.post("/api/lessons/{lesson_id}/examples/{index}/check")
+def check_lesson_example(lesson_id: str, index: int, body: PuzzleCheckIn) -> dict:
+    """Confere um lance num exemplo da lição (mesma regra dos puzzles; não mexe no rating)."""
+    _lesson_or_404(lesson_id)
+    examples = lessons.BY_ID[lesson_id].examples
+    if not 0 <= index < len(examples):
+        raise HTTPException(404, "Exemplo não encontrado.")
+    ex = examples[index]
+    try:
+        result = exercises.check_puzzle_move({"fen": ex.fen, "solution": list(ex.solution)}, body.step, body.move)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    out = result.to_dict()
+    board = chess.Board(result.fen)
+    out["legal_moves"] = [m.uci() for m in board.legal_moves]
+    out["is_check"] = board.is_check()
+    return out
+
+
+@app.post("/api/lessons/{lesson_id}/new-set")
+def new_lesson_set(lesson_id: str, s: Session = Depends(get_session), user: int = Depends(current_user)) -> dict:
+    """Sorteia outro conjunto de prática (primeiro os puzzles ainda não tentados)."""
+    _lesson_or_404(lesson_id)
+    return lessons.detail(s, user, lesson_id, new_set=True)
 
 
 # ------------------------------------------------- estado do jogador ------

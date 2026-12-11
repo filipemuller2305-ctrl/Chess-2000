@@ -474,6 +474,8 @@ const ex = {
   suggest: null, rating: null,
   // repertório de aberturas: visão geral do servidor e o treino em curso
   rep: null, op: null,
+  // lições: lista, lição aberta e etapa (exemplos ou prática)
+  lessons: null, lesson: null, lsMode: "examples",
 };
 
 const AUTO = "auto"; // valor do seletor de trilha para o modo "Para você"
@@ -510,6 +512,8 @@ async function exSelectSub(sub) {
   if (sub === "tactics") await refreshSuggest();
   $("op-tools").hidden = sub !== "openings";
   if (sub === "openings") { await loadRepertoire(); opSearch(); }
+  $("ex-next").textContent = "Próximo ▶";
+  if (sub === "lessons") { ex.lesson = null; await loadLessons(); }
   renderExList(); renderExStats(); exNext();
 }
 
@@ -564,6 +568,7 @@ function setRating(r, delta = null) {
 /** Resposta do servidor após a 1ª tentativa de um puzzle (null se já tentado). */
 function onRatingUpdate(r) {
   if (!r) return;
+  if (ex.sub === "lessons" && ex.lesson) lsRefresh();
   setRating(r, r.delta);
   if (ex.suggest) { ex.suggest.stale = true; ex.suggest.available = Math.max(0, ex.suggest.available - 1); }
   renderExStats();
@@ -618,7 +623,207 @@ function exItems() {
   if (ex.sub === "tactics") return ex.data.puzzles.filter((p) => p.track === track).map((p) => ({ kind: "puzzle", ...p }));
   if (ex.sub === "drills") return endgameItems();
   if (ex.sub === "openings") return openingItems();
+  if (ex.sub === "lessons") return lessonItems();
   return ex.cards.map((c) => ({ ...c, kind: "card", id: c.id }));
+}
+
+// --------------------------------------------------------------- lições --
+
+function lessonItems() {
+  if (ex.lesson && ex.lsMode === "practice") return ex.lesson.puzzles.map((p) => ({ kind: "puzzle", ...p }));
+  return (ex.lessons || []).map((l) => ({ ...l, kind: "lesson", id: "lesson-" + l.id, lessonId: l.id }));
+}
+
+async function loadLessons() {
+  try { ex.lessons = (await api("/api/lessons")).lessons; } catch (e) { toast(e.message); }
+}
+
+/** Abre uma lição (Exercícios › Lições), por exemplo a partir do painel de fraquezas. */
+async function openLesson(id) {
+  if (!$("exercises").classList.contains("active")) switchTab("exercises");
+  try { await loadExercises(); } catch (e) { toast(e.message); return; }
+  await exSelectSub("lessons");
+  await lsOpen(id);
+}
+
+/** Cabeçalho da lista quando uma lição está aberta. */
+function lessonHead() {
+  const l = ex.lesson;
+  const pr = l.progress;
+  return el("div", { class: "ls-head" },
+    el("div", { class: "ls-head-row" }, el("button", { class: "small-btn", onclick: lsBack }, "← Lições"), el("b", {}, l.title),
+      el("span", { class: "due" }, ex.lsMode === "practice" && pr && pr.total ? `${pr.done}/${pr.total}` : "")),
+    ex.lsMode === "practice"
+      ? el("button", { class: "small-btn", onclick: () => { ex.lsMode = "examples"; ex.current = null; renderExList(); renderExStats(); lsShowExample(0); } }, "Rever exemplos")
+      : el("button", { class: "small-btn", onclick: lsPractice }, `Ir para a prática (${l.puzzles.length} puzzles)`));
+}
+
+async function lsBack() {
+  ex.lesson = null; ex.current = null;
+  $("ex-next").textContent = "Próximo ▶";
+  await loadLessons();
+  renderExList(); renderExStats(); lsNext();
+}
+
+async function lsOpen(id) {
+  let d;
+  try { d = await api(`/api/lessons/${id}`); } catch (e) { toast(e.message); return; }
+  ex.lesson = d; ex.lsMode = "examples";
+  renderExList(); renderExStats();
+  lsShowExample(0);
+}
+
+async function lsRefresh() {
+  if (!ex.lesson) return;
+  try { ex.lesson = { ...ex.lesson, ...(await api(`/api/lessons/${ex.lesson.id}`)) }; } catch { return; }
+  renderExList(); renderExStats();
+}
+
+function lessonBody(open) {
+  const l = ex.lesson;
+  return el("details", { class: "lesson-body", ...(open ? { open: "" } : {}) },
+    el("summary", {}, "📘 A lição"),
+    ...l.body.map((t) => el("p", {}, t)),
+    el("b", {}, "Pergunte-se:"),
+    el("ul", {}, ...l.checklist.map((t) => el("li", {}, t))));
+}
+
+async function lsShowExample(i) {
+  const l = ex.lesson;
+  const e = l.examples[i];
+  const item = { ...e, kind: "example", id: `ex-${l.id}-${i}`, index: i };
+  ex.current = item; ex.step = 0; ex.done = false; ex.busy = false; ex.failed = false;
+  const token = ex.startToken = (ex.startToken || 0) + 1;
+  $("ex-coach").hidden = true;
+  $("ex-solution").textContent = "👁 Ver solução";
+  $("ex-next").textContent = i + 1 < l.examples.length ? "Próximo ▶" : "Praticar ▶";
+  $("ex-next").classList.remove("primary");
+  setStatus($("ex-result"), "");
+  $("ex-title").textContent = `${l.title} · Exemplo ${i + 1} de ${l.examples.length}`;
+  // No celular a explicação começa fechada, para o tabuleiro aparecer sem rolar.
+  $("ex-prompt").replaceChildren(el("b", {}, e.prompt), lessonBody(i === 0 && window.innerWidth > 700));
+  let st;
+  try { st = await api("/api/play/state", { start_fen: e.fen, moves: [] }); } catch (err) { toast(err.message); return; }
+  if (token !== ex.startToken) return;
+  ex.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: e.last_move || null, flipped: e.user_color === "black",
+    interactive: true, check: st.is_check });
+}
+
+async function lsMove(item, uci, prev) {
+  const r = await api(`/api/lessons/${ex.lesson.id}/examples/${item.index}/check`, { step: ex.step, move: uci });
+  if (!r.correct) {
+    ex.failed = true;
+    Sound.bad(); exFlash(false);
+    setStatus($("ex-result"), "✘ Não é esse. Releia a pergunta, tente de novo ou veja a solução.", "error");
+    await sleep(450);
+    ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
+    return;
+  }
+  ex.step = r.next_step;
+  if (r.reply) {
+    setStatus($("ex-result"), "✔ Isso! Veja a resposta...", "ok");
+    await sleep(450);
+    moveSound(null, false);
+  }
+  ex.board.set({ fen: r.fen, legal: r.done ? [] : r.legal_moves, interactive: !r.done, flipped: ex.board.flipped,
+    lastMove: r.reply || uci, check: r.is_check });
+  if (r.done) return lsExampleDone(item, false);
+  setStatus($("ex-result"), "✔ Isso! Continue...", "ok");
+}
+
+function lsExampleDone(item, shown) {
+  ex.done = true;
+  setStatus($("ex-result"), shown ? "Solução: " : ex.failed ? "✔ Resolvido. " : "✔ Correto de primeira! ", shown ? "" : "ok");
+  $("ex-result").append(el("b", {}, movesFrom(item)), el("span", { class: "ls-explain" }, item.explain));
+  if (!shown) { Sound.good(); exFlash(true); }
+  $("ex-next").classList.add("primary");
+}
+
+/** Lances da solução, numerados a partir da posição do exemplo. */
+function movesFrom(item) {
+  const fen = item.fen.split(" ");
+  let n = parseInt(fen[5], 10) || 1;
+  let white = fen[1] === "w";
+  const out = [];
+  item.solution_san.forEach((m, i) => {
+    out.push(white ? `${n}.${m}` : i === 0 ? `${n}...${m}` : m);
+    if (!white) n++;
+    white = !white;
+  });
+  return out.join(" ");
+}
+
+async function lsReveal(item) {
+  if (ex.done || ex.busy) return;
+  ex.busy = true;
+  const token = ex.startToken;
+  ex.board.set({ fen: ex.board.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: ex.board.lastMove, check: ex.board.check });
+  for (let k = ex.step; k < item.solution.length; k++) {
+    await sleep(550);
+    if (token !== ex.startToken) return;
+    const { capture } = ex.board.applyMoveVisual(item.solution[k]);
+    capture ? Sound.capture() : Sound.move();
+  }
+  ex.busy = false;
+  lsExampleDone(item, true);
+}
+
+async function lsPractice() {
+  ex.lsMode = "practice"; ex.current = null;
+  $("ex-next").textContent = "Próximo ▶";
+  await lsRefresh();
+  lsNext();
+}
+
+async function lsNext() {
+  const l = ex.lesson;
+  if (!l) {
+    ex.current = null;
+    ex.board.set({ fen: EMPTY_FEN });
+    $("ex-coach").hidden = true;
+    $("ex-title").textContent = "Lições";
+    const rec = (ex.lessons || []).filter((x) => x.recommended);
+    $("ex-prompt").replaceChildren(el("b", {}, "Escolha uma lição na lista."),
+      el("span", { class: "muted" }, " Cada uma tem uma explicação curta, 3 exemplos e 10 puzzles do tema."
+        + (rec.length ? " ★ = recomendada pelos erros das suas partidas." : "")));
+    setStatus($("ex-result"), "");
+    return;
+  }
+  if (ex.lsMode === "examples") {
+    const i = ex.current && ex.current.kind === "example" ? ex.current.index + 1 : 0;
+    if (i < l.examples.length) return lsShowExample(i);
+    return lsPractice();
+  }
+  const results = store.get("results", {});
+  const next = l.puzzles.find((p) => !p.attempt && !results[p.id] && (!ex.current || p.id !== ex.current.id));
+  if (next) return exStart({ kind: "puzzle", ...next });
+  lsSummary();
+}
+
+function lsSummary() {
+  const l = ex.lesson;
+  const pr = l.progress || { done: 0, wins: 0, total: 0 };
+  ex.current = null;
+  $("ex-title").textContent = `${l.title} · prática`;
+  $("ex-next").classList.remove("primary");
+  if (!pr.total) {
+    $("ex-prompt").replaceChildren(el("b", {}, "Ainda não há puzzles deste tema na sua base."),
+      el("span", { class: "muted" }, " Os exemplos e a explicação continuam valendo."));
+    setStatus($("ex-result"), "");
+    return;
+  }
+  const good = pr.wins >= 0.8 * pr.total;
+  $("ex-prompt").replaceChildren(el("b", {}, `Prática concluída: ${pr.wins}/${pr.total} de primeira.`),
+    el("span", { class: "muted" }, good ? " Tema dominado. Que tal a próxima lição?"
+      : " Releia os exemplos e tente outro conjunto: os erros já foram para a sua Revisão."));
+  setStatus($("ex-result"), "");
+  $("ex-result").append(el("div", { class: "ls-actions" },
+    el("button", { class: "small-btn", onclick: async () => {
+      try { ex.lesson = await api(`/api/lessons/${l.id}/new-set`, {}); } catch (e) { toast(e.message); return; }
+      renderExList(); renderExStats(); lsNext();
+    } }, "Novo conjunto de puzzles"),
+    el("button", { class: "small-btn", onclick: () => { ex.lsMode = "examples"; ex.current = null; renderExList(); renderExStats(); lsShowExample(0); } }, "Rever exemplos"),
+    el("button", { class: "small-btn", onclick: lsBack }, "Outras lições")));
 }
 
 // ------------------------------------------------ aberturas (repertório) --
@@ -822,6 +1027,10 @@ function renderExList() {
   const items = exItems();
   const list = $("ex-list");
   if (!items.length) {
+    if (ex.sub === "lessons" && ex.lesson) {
+      list.replaceChildren(lessonHead(), el("p", { class: "muted" }, "Ainda não há puzzles deste tema na sua base de puzzles."));
+      return;
+    }
     list.replaceChildren(el("p", { class: "muted" }, ex.sub === "openings"
       ? "Nenhuma linha ainda. Busque uma abertura acima (ou digite uma linha própria) e adicione ao seu repertório."
       : ex.sub === "review"
@@ -830,6 +1039,7 @@ function renderExList() {
     return;
   }
   const rows = [];
+  if (ex.sub === "lessons" && ex.lesson) rows.push(lessonHead());
   for (const it of items) {
     if (it.kind === "drill" && it.unitData && it.step === 0) {
       const u = it.unitData;
@@ -841,6 +1051,14 @@ function renderExList() {
   }
   list.replaceChildren(...rows.map((it) => {
     if (it instanceof Node) return it;
+    if (it.kind === "lesson") {
+      const pr = it.progress;
+      const icon = pr && pr.completed_at ? "✔" : it.recommended ? "★" : "○";
+      return el("div", { class: "exitem" + (ex.lesson && ex.lesson.id === it.lessonId ? " cur" : ""), onclick: () => exStart(it),
+        title: it.summary },
+        el("span", { class: icon === "★" ? "star" : icon === "✔" ? "ok" : "muted" }, icon), el("span", {}, it.title),
+        el("span", { class: "due" + (it.recommended ? " now" : "") }, pr && pr.total ? `${pr.done}/${pr.total}` : it.recommended ? "recomendada" : ""));
+    }
     if (it.kind === "line") {
       const del = el("button", { class: "del", title: "Remover do repertório", onclick: (e) => { e.stopPropagation(); opDelete(it); } }, "✕");
       return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
@@ -862,11 +1080,12 @@ function renderExList() {
         el("span", { class: "due" + (it.in_queue ? " now" : "") }, dueText(it)));
     }
     const r = exResult(it.id);
-    const icon = r ? (r.first ? "✔" : "✱") : "○";
+    // Na prática das lições, a tentativa registrada no servidor também conta.
+    const icon = r ? (r.first ? "✔" : "✱") : it.attempt === "loss" ? "✘" : it.attempt === "win" ? "✔" : "○";
     const label = it.kind === "puzzle" ? (hideThemes(it) ? `${it.id} · ?` : `${it.id} · ${it.themes.join(", ")}`) + (exSuggestMode() && it.rating ? ` · ${it.rating}` : "")
       : it.kind === "drill" ? `${it.id} · T${it.track} · ${it.title}` : `${it.san_played} (lance ${it.move_number}) · ${LABELS_PT[it.label]}`;
     return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
-      el("span", { class: r ? (r.first ? "ok" : "warn") : "muted" }, icon), el("span", {}, label));
+      el("span", { class: r ? (r.first ? "ok" : "warn") : it.attempt ? (it.attempt === "win" ? "ok" : "warn") : "muted" }, icon), el("span", {}, label));
   }));
   const cur = list.querySelector(".cur");
   if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -881,6 +1100,20 @@ function renderExStats() {
       + (st.retention_30d != null ? ` · retenção (30 dias) ${st.retention_30d}%` : "")
       + (st.suspended ? ` · ${st.suspended} ponto(s) cego(s)` : "") : "";
     $("ex-streak").hidden = true;
+    return;
+  }
+  if (ex.sub === "lessons") {
+    $("ex-streak").hidden = true;
+    if (ex.lesson && ex.lsMode === "practice") {
+      const pr = ex.lesson.progress;
+      $("ex-progress").style.width = pr && pr.total ? (100 * pr.done / pr.total) + "%" : "0";
+      $("ex-stats").textContent = pr && pr.total ? `Prática: ${pr.done}/${pr.total} feitos · ${pr.wins} de primeira` : "";
+      return;
+    }
+    const all = ex.lessons || [];
+    const done = all.filter((l) => l.progress && l.progress.completed_at).length;
+    $("ex-progress").style.width = all.length ? (100 * done / all.length) + "%" : "0";
+    $("ex-stats").textContent = all.length ? `${done}/${all.length} lições concluídas` : "";
     return;
   }
   if (ex.sub === "openings") {
@@ -936,6 +1169,7 @@ function exSave(item, first) {
 
 async function exNext() {
   if (ex.sub === "openings") return opNext();
+  if (ex.sub === "lessons") return lsNext();
   if (exSuggestMode() && (!ex.suggest || ex.suggest.stale)) {
     await refreshSuggest();
     ex.current = null;
@@ -1002,6 +1236,8 @@ async function exStart(item) {
     return;
   }
   if (item.kind === "line") return opStart(item);
+  if (item.kind === "lesson") return lsOpen(item.lessonId);
+  $("ex-next").textContent = "Próximo ▶";
   ex.current = item; ex.step = 0; ex.failed = false; ex.done = false; ex.drillMoves = []; ex.busy = false;
   ex.fen = item.fen;
   ex.reviewMoves = []; ex.hint = false; ex.hintStage = 0; ex.t0 = Date.now();
@@ -1058,6 +1294,7 @@ async function exUserMove(uci) {
     if (item.kind === "puzzle") await exPuzzleMove(item, uci, prev);
     else if (item.kind === "drill") await exDrillMove(item, uci);
     else if (item.kind === "line") await opMove(item, uci, prev);
+    else if (item.kind === "example") await lsMove(item, uci, prev);
     else await exCardMove(item, uci, prev);
   } catch (e) {
     toast(e.message);
@@ -1282,6 +1519,7 @@ async function exShowSolution() {
   if (!item || ex.done || ex.busy) return;
   if (item.kind === "card") return cardHint(item);
   if (item.kind === "line") return opHint(item);
+  if (item.kind === "example") return lsReveal(item);
   if (item.kind === "puzzle") markPuzzleMissed(item);
   ex.failed = true;
   if (item.kind === "puzzle") {
@@ -1672,6 +1910,7 @@ async function renderHomeWeak() {
       weakBars("Motivo", w.by_motif), weakBars("Tipo", w.by_kind), weakBars("Fase", w.by_phase)));
     const actions = w.recommendations.filter((r) => r.puzzles).map((r) =>
       el("button", { onclick: () => trainMotif(r.label, r.themes) }, `Treinar: ${r.label} (${r.puzzles})`));
+    for (const l of w.lessons || []) actions.push(el("button", { onclick: () => openLesson(l.id) }, `📖 Lição: ${l.title}`));
     if (w.endgame_drills) actions.push(el("button", { onclick: async () => { switchTab("exercises"); await exSelectSub("drills"); } }, "Treinar finais"));
     if (actions.length) body.push(el("div", { class: "weak-actions" }, ...actions));
   }

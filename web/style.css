@@ -330,3 +330,16 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .op-custom #op-moves { margin: 6px 0; }
 .exitem .del { margin-left: 4px; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 4px; }
 .exitem .del:hover { color: var(--mistake); }
+
+/* Lições temáticas */
+.lesson-body { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+.lesson-body summary { cursor: pointer; color: var(--muted); }
+.lesson-body p { margin: 8px 0; }
+.lesson-body ul { margin: 6px 0 0 18px; padding: 0; }
+.lesson-body li { margin: 3px 0; }
+.ls-explain { display: block; margin-top: 6px; font-weight: normal; line-height: 1.45; }
+.ls-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.exitem .star { color: #e2b340; }
+.ls-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 6px 2px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.ls-head-row { display: flex; gap: 8px; align-items: center; width: 100%; }
+.ls-head-row .due { margin-left: auto; }

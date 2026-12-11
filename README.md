@@ -22,9 +22,11 @@ Também tem uma API HTTP (FastAPI) e uma interface web (`web/`) com cinco abas:
   vai de 400 a 3200 Elo. Cada lance seu pode ser classificado na hora, com o melhor lance
   e um botão para pedir a explicação ao Coach. Ao fim, um botão leva a partida para a
   análise completa.
-- **Exercícios.** Quatro tipos:
+- **Exercícios.** Cinco tipos:
   - *Táticas*: puzzles por trilha. O acerto de primeira é medido por trilha e entra na
     métrica de aprovação (trilhas 2 e 5).
+  - *Lições*: uma por tema da taxonomia de erros, com explicação, 3 exemplos e 10
+    puzzles. Ver [Lições temáticas](#lições-temáticas).
   - *Finais*: currículo de drills jogados contra o Stockfish em força máxima. Ver
     [Finais como currículo](#finais-como-currículo).
   - *Aberturas*: seu repertório, treinado lance a lance com repetição espaçada. Ver
@@ -133,6 +135,33 @@ alembic upgrade head
 - Abaixo disso, o Stockfish calcula os 5 melhores lances e a IA sorteia um deles, dando
   mais peso aos melhores. Quanto menor o Elo, mais ela erra, mas nunca deixa passar um
   mate em 1. Ver `chesscheck/play.py`.
+
+### Lições temáticas
+
+São 11 lições curtas (`chesscheck/lessons.py`): padrões de mate, peças penduradas,
+garfo, ataque descoberto, cravada e espeto, promoção, combinações, defesa, lance
+tranquilo, conversão da vantagem e cálculo. Cada uma tem:
+
+1. **Explicação** em uma tela, com uma lista de perguntas para fazer na partida;
+2. **3 exemplos** jogáveis: o aluno tenta o lance (o servidor confere com a mesma regra
+   dos puzzles, inclusive aceitando qualquer mate) ou pede a solução, que é mostrada
+   lance a lance com a explicação;
+3. **10 puzzles** do tema, perto do rating tático, primeiro os ainda não tentados e
+   nunca os dos exemplos. O conjunto fica salvo até o jogador pedir outro, e cada
+   puzzle conta para o rating como qualquer outro.
+
+Cada código da taxonomia leva a uma lição. O painel de fraquezas da home mostra
+botões "📖 Lição" para a manchete, os treinos recomendados e o tipo de erro mais comum,
+e a lista marca essas lições com ★.
+
+Os exemplos feitos à mão foram conferidos pelo Stockfish: em cada lance do aluno, o
+lance da solução é o melhor e o segundo fica pelo menos 150 cp atrás (num mate
+forçado, o lance tem de ser o do mate mais curto). Os outros vêm da base de puzzles do
+Lichess, e o script confere que continuam iguais ao puzzle original:
+
+```bash
+python scripts/verify_lessons.py
+```
 
 ### Finais como currículo
 
@@ -344,6 +373,10 @@ estiver instalado.
 | DELETE | `/api/repertoire/lines/{id}` | remove a linha e os nós que só ela usava |
 | GET | `/api/repertoire/next` | próxima linha a treinar (`color` opcional) |
 | POST | `/api/repertoire/lines/{id}/answer` | confere seu lance no ply `ply` e dá a nota FSRS do nó |
+| GET | `/api/lessons` | lições com o progresso da prática e as recomendadas pelos seus erros |
+| GET | `/api/lessons/{id}` | explicação, exemplos (com solução) e os 10 puzzles da prática (sem solução) |
+| POST | `/api/lessons/{id}/examples/{i}/check` | confere um lance num exemplo (não mexe no rating) |
+| POST | `/api/lessons/{id}/new-set` | sorteia outro conjunto de prática |
 | GET | `/api/review/queue` | cards de hoje (sem a solução) e estatísticas |
 | GET | `/api/review/stats` | fila, feitos hoje, retenção em 30 dias, pontos cegos |
 | GET | `/api/review/cards` | todos os cards |
@@ -353,7 +386,7 @@ estiver instalado.
 | POST | `/api/review/{card_id}/give-up` | mostra a solução (nota Again) |
 | POST | `/api/review/{card_id}/unsuspend` | reativa um ponto cego |
 | POST | `/api/review/retag` | classifica pela taxonomia os cards sem tags ou de versão antiga |
-| GET | `/api/weaknesses` | perfil de fraquezas e treinos recomendados |
+| GET | `/api/weaknesses` | perfil de fraquezas, treinos e lições recomendados |
 | GET | `/api/taxonomy` | rótulos em português dos códigos da taxonomia |
 | GET/PUT | `/api/user/state[/{key}]` | progresso do front (resultados, sequência, rating, log) |
 | POST | `/api/import` | migra o `localStorage` antigo |
