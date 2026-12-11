@@ -650,7 +650,7 @@ function renderExList() {
     }
     const r = exResult(it.id);
     const icon = r ? (r.first ? "✔" : "✱") : "○";
-    const label = it.kind === "puzzle" ? `${it.id} · ${it.themes.join(", ")}` + (exSuggestMode() && it.rating ? ` · ${it.rating}` : "")
+    const label = it.kind === "puzzle" ? (hideThemes(it) ? `${it.id} · ?` : `${it.id} · ${it.themes.join(", ")}`) + (exSuggestMode() && it.rating ? ` · ${it.rating}` : "")
       : it.kind === "drill" ? `${it.id} · T${it.track} · ${it.title}` : `${it.san_played} (lance ${it.move_number}) · ${LABELS_PT[it.label]}`;
     return el("div", { class: "exitem" + (ex.current && ex.current.id === it.id ? " cur" : ""), onclick: () => exStart(it) },
       el("span", { class: r ? (r.first ? "ok" : "warn") : "muted" }, icon), el("span", {}, label));
@@ -782,9 +782,10 @@ async function exStart(item) {
   ex.board.set({ fen: st.fen, legal: st.legal_moves, lastMove: item.last_move || null, flipped: !userWhite, interactive: true, check: st.is_check });
   const side = userWhite ? "Brancas" : "Pretas";
   if (item.kind === "puzzle") {
-    $("ex-title").textContent = item.themes.join(" · ");
-    $("ex-prompt").replaceChildren(el("b", {}, puzzleGoal(item, side)),
-      el("span", { class: "muted" }, ` ${item.user_moves} lance${item.user_moves > 1 ? "s" : ""} seu${item.user_moves > 1 ? "s" : ""}.`));
+    $("ex-title").textContent = hideThemes(item) ? `Puzzle · ${item.rating}` : item.themes.join(" · ");
+    // Com os temas escondidos, o número de lances também denunciaria a tática.
+    $("ex-prompt").replaceChildren(el("b", {}, puzzleGoal(item, side, hideThemes(item))),
+      hideThemes(item) ? "" : el("span", { class: "muted" }, ` ${item.user_moves} lance${item.user_moves > 1 ? "s" : ""} seu${item.user_moves > 1 ? "s" : ""}.`));
   } else if (item.kind === "drill") {
     $("ex-title").textContent = item.title;
     $("ex-prompt").replaceChildren(el("b", {}, `Você joga de ${side}. ${item.goal_text}`));
@@ -826,11 +827,45 @@ async function exUserMove(uci) {
   }
 }
 
-function puzzleGoal(item, side) {
+/**
+ * Temas escondidos até resolver: no "Para você" (táticas e posições sem tática
+ * misturadas, como numa partida) e sempre nos puzzles sem tática.
+ */
+function hideThemes(item) {
+  if (item.kind !== "puzzle" || exResult(item.id) || (ex.current && ex.current.id === item.id && ex.done)) return false;
+  return item.type === "quiet" || (ex.sub === "tactics" && !ex.filter && $("ex-track").value === AUTO);
+}
+
+function puzzleGoal(item, side, neutral = false) {
   if (item.mate_in) return `${side} jogam e dão mate em ${item.mate_in}.`;
+  if (neutral || item.goal === "quiet") return `${side} jogam. Encontre um bom lance.`;
   if (item.goal === "equality") return `${side} jogam e salvam a posição.`;
   if (item.goal === "advantage") return `${side} jogam e ganham vantagem.`;
   return `${side} jogam e ganham material.`;
+}
+
+function sanLine(sans) { return sans.join(" "); }
+
+/** Puzzle sem tática: por que o lance não serve (sem entregar a resposta). */
+function quietWrongText(fb) {
+  if (fb.verdict === "imprecise") {
+    return `✘ ${fb.san} é impreciso: perde ${fb.drop}% de chance de vitória. Há um lance melhor. Tente de novo.`;
+  }
+  const line = fb.line_san.length > 1 ? ` Veja: ${sanLine(fb.line_san)}.` : "";
+  const tip = fb.forcing ? " Não há tática aqui: procure um lance tranquilo que melhore sua posição." : "";
+  return `✘ ${fb.san} perde ${fb.drop}% de chance de vitória.${line}${tip}`;
+}
+
+function quietRightText(fb) {
+  const parts = [fb.best_san === fb.san ? `Não havia tática: ${fb.san} era o melhor lance.`
+    : `Não havia tática. O melhor era ${fb.best_san}; o seu também serve.`];
+  const others = fb.good_san.filter((x) => x !== fb.best_san);
+  if (others.length) parts.push(`Também serviam: ${others.join(", ")}.`);
+  if (fb.game_san && fb.game_san !== fb.san) {
+    parts.push(`Na partida original jogaram ${fb.game_san}?, que perde ${fb.game_drop}% de chance`
+      + (fb.game_line_san.length > 1 ? `: ${sanLine(fb.game_line_san)}.` : "."));
+  }
+  return parts.join(" ");
 }
 
 /** Puzzle errado na primeira tentativa vira card de revisão. */
@@ -848,7 +883,7 @@ async function exPuzzleMove(item, uci, prev) {
     markPuzzleMissed(item);
     ex.failed = true;
     Sound.bad(); exFlash(false);
-    setStatus($("ex-result"), "✘ Não é esse. Tente de novo (ou peça uma dica).", "error");
+    setStatus($("ex-result"), r.feedback ? quietWrongText(r.feedback) : "✘ Não é esse. Tente de novo (ou peça uma dica).", "error");
     store.set("streak", 0); renderExStats();
     await sleep(450);
     ex.board.set({ ...prev, interactive: true, flipped: ex.board.flipped });
@@ -864,6 +899,8 @@ async function exPuzzleMove(item, uci, prev) {
     ex.done = true;
     ex.board.set({ fen: r.fen, legal: [], interactive: false, flipped: ex.board.flipped, lastMove: r.reply || uci, check: r.is_check });
     setStatus($("ex-result"), ex.failed ? "✔ Resolvido (com erro antes)." : "✔ Correto! Resolvido de primeira.", "ok");
+    if (r.feedback) $("ex-result").append(el("div", { class: "quiet-fb" }, quietRightText(r.feedback)));
+    $("ex-title").textContent = item.themes.join(" · ");
     Sound.good(); exFlash(true);
     exSave(item, !ex.failed);
     $("ex-next").classList.add("primary");

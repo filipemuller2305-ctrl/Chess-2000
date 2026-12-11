@@ -312,3 +312,4 @@ td, th { padding: 5px 6px; border-bottom: 1px solid #2c3039; text-align: left; }
 .rating-chip { background: var(--panel-2); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: help; }
 .rating-chip .delta.up { color: var(--accent); }
 .rating-chip .delta.down { color: var(--mistake); }
+.quiet-fb { margin-top: 6px; font-weight: 400; color: var(--text); line-height: 1.45; }

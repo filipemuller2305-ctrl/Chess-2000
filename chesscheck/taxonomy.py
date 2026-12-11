@@ -307,6 +307,9 @@ def classify_error(
 def puzzle_tags(puzzle: dict) -> ErrorTags:
     """Tags de um card de puzzle (o jogador perdeu a tática do puzzle)."""
     board = chess.Board(puzzle["fen"])
+    if puzzle.get("type") == "quiet":
+        # Sem tática: o erro é posicional (em geral, forçar um lance que perde).
+        return ErrorTags(phase=game_phase(board), kind="positional", motifs=[])
     motifs = [PUZZLE_THEME_MOTIF[t] for t in puzzle.get("themes", []) if t in PUZZLE_THEME_MOTIF]
     return ErrorTags(
         phase=game_phase(board),

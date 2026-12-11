@@ -10,6 +10,8 @@ from pathlib import Path
 
 import chess
 
+from . import quiet
+
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
@@ -18,6 +20,8 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 LOCAL_PATH = DATA_DIR / "puzzles.json"
 # Gerado por scripts/import_lichess_puzzles.py (opcional).
 LICHESS_PATH = DATA_DIR / "lichess_puzzles.json"
+# Gerado por scripts/generate_quiet_puzzles.py (opcional): puzzles "sem tática".
+QUIET_PATH = DATA_DIR / "quiet_puzzles.json"
 
 
 # Rating estimado dos puzzles locais (sem rating próprio): o meio da trilha.
@@ -33,7 +37,13 @@ def puzzle_rating(p: dict) -> float:
 
 
 def puzzle_rd(p: dict) -> float:
+    if p.get("rating_rd"):
+        return float(p["rating_rd"])
     return LICHESS_PUZZLE_RD if p.get("rating") else LOCAL_PUZZLE_RD
+
+
+def is_quiet(p: dict) -> bool:
+    return p.get("type") == quiet.TYPE
 
 
 def _goal(p: dict) -> str:
@@ -43,13 +53,15 @@ def _goal(p: dict) -> str:
 
 @lru_cache(maxsize=1)
 def load_puzzles() -> list[dict]:
-    """Puzzles locais (gerados pelo Stockfish) + os do Lichess, se importados."""
+    """Puzzles locais (gerados pelo Stockfish) + os do Lichess e os "sem
+    tática", se os arquivos existirem."""
     puzzles: list[dict] = []
     if LOCAL_PATH.exists():
         puzzles += json.loads(LOCAL_PATH.read_text(encoding="utf-8"))
-    if LICHESS_PATH.exists():
-        data = json.loads(LICHESS_PATH.read_text(encoding="utf-8"))
-        puzzles += data["puzzles"] if isinstance(data, dict) else data
+    for path in (LICHESS_PATH, QUIET_PATH):
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            puzzles += data["puzzles"] if isinstance(data, dict) else data
     seen: set[str] = set()
     out = []
     for p in puzzles:
@@ -89,7 +101,8 @@ def public_puzzle(p: dict) -> dict:
         "mate_in": p.get("mate_in"),
         "goal": p.get("goal") or _goal(p),
         "rating": round(puzzle_rating(p)),
-        "rating_estimated": not p.get("rating"),
+        "rating_estimated": not p.get("rating") or bool(p.get("rating_rd")),
+        "type": p.get("type", "tactic"),
         "source": p.get("source", "local"),
     }
 
@@ -102,6 +115,7 @@ class PuzzleResult:
     reply: str | None  # resposta do oponente (UCI)
     next_step: int
     solution_move: str | None  # lance correto (apenas quando errou)
+    feedback: dict | None = None  # puzzles "sem tática": explicação do lance
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -110,9 +124,12 @@ class PuzzleResult:
 def check_puzzle_move(puzzle: dict, step: int, move_uci: str) -> PuzzleResult:
     """Confere o lance do usuário no passo `step` (índice par da solução).
 
-    Aceita o lance da solução ou qualquer lance que dê xeque-mate.
+    Aceita o lance da solução ou qualquer lance que dê xeque-mate. Nos puzzles
+    "sem tática", aceita qualquer lance bom (avaliado na geração).
     """
     solution: list[str] = puzzle["solution"]
+    if is_quiet(puzzle):
+        return _check_quiet(puzzle, step, move_uci)
     if step < 0 or step >= len(solution) or step % 2:
         raise ValueError("Passo inválido para este exercício.")
     board = chess.Board(puzzle["fen"])
@@ -136,6 +153,23 @@ def check_puzzle_move(puzzle: dict, step: int, move_uci: str) -> PuzzleResult:
         board.push(chess.Move.from_uci(reply))
         done = step + 2 >= len(solution)
     return PuzzleResult(True, done, board.fen(), reply, step + 2, None)
+
+
+def _check_quiet(puzzle: dict, step: int, move_uci: str) -> PuzzleResult:
+    if step != 0:
+        raise ValueError("Passo inválido para este exercício.")
+    board = chess.Board(puzzle["fen"])
+    try:
+        move = chess.Move.from_uci(move_uci)
+    except ValueError as e:
+        raise ValueError(f"Lance inválido: {move_uci}") from e
+    if move not in board.legal_moves:
+        raise ValueError(f"Lance ilegal: {move_uci}")
+    fb = quiet.feedback(puzzle, move_uci)
+    if fb["verdict"] != "good":
+        return PuzzleResult(False, False, board.fen(), None, 0, puzzle["solution"][0], fb)
+    board.push(move)
+    return PuzzleResult(True, True, board.fen(), None, 2, None, fb)
 
 
 # ----------------------------------------------------------------- drills ---

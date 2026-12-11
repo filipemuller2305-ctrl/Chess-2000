@@ -35,6 +35,7 @@ from .classifier import ONLY_MOVE_GAP
 from .db import Card, Game, Review, set_state, get_state, utcnow
 from .engine import Analyzer
 from .exercises import get_puzzle, load_puzzles
+from .quiet import THEME as QUIET_THEME
 from .taxonomy import (
     KIND_PT,
     LINE_PLIES,
@@ -326,10 +327,12 @@ def add_puzzle_card(s: Session, user_id: int, puzzle: dict, now: datetime | None
         position_key=key,
         fen=puzzle["fen"],
         played_uci="",
-        mode="exact",
+        # Puzzle "sem tática": vale qualquer lance que a engine considere bom.
+        mode="engine" if puzzle.get("type") == "quiet" else "exact",
         line=line,
         user_moves=(len(line) + 1) // 2,
         meta={
+            "type": puzzle.get("type", "tactic"),
             "themes": puzzle.get("themes", []),
             "mate_in": puzzle.get("mate_in"),
             "goal": puzzle.get("goal"),
@@ -728,6 +731,10 @@ def _rows(counter: dict[str, int], total: int, names: dict[str, str]) -> list[di
     ]
 
 
+# Fração mínima de erros posicionais para recomendar os puzzles "sem tática".
+POSITIONAL_SHARE_FOR_QUIET = 0.25
+
+
 def weaknesses(s: Session, user_id: int) -> dict:
     """Perfil de fraquezas a partir dos erros das partidas (cards de erro).
 
@@ -800,6 +807,15 @@ def weaknesses(s: Session, user_id: int) -> dict:
             "label": row["label"],
             "themes": themes,
             "puzzles": sum(1 for p in load_puzzles() if set(p["themes"]) & set(themes)),
+        })
+
+    # Muitos erros posicionais (sem tática detectável): treinar o lance tranquilo.
+    if total and kinds.get("positional", 0) >= POSITIONAL_SHARE_FOR_QUIET * total:
+        recommendations.append({
+            "motif": "positional",
+            "label": "Lance tranquilo (sem tática)",
+            "themes": [QUIET_THEME],
+            "puzzles": sum(1 for p in load_puzzles() if QUIET_THEME in p["themes"]),
         })
 
     return {

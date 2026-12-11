@@ -174,6 +174,35 @@ Na resolução, vale o lance da solução ou qualquer lance que dê mate. Para g
 python scripts/generate_puzzles.py --games 800 --per-track 40
 ```
 
+#### Puzzles "sem tática"
+
+Treinam o contrário dos puzzles táticos: resistir ao lance forçante (captura,
+xeque) que parece ativo mas perde, e achar um bom lance tranquilo. Ficam em
+`chesscheck/data/quiet_puzzles.json` e são gerados da mesma base do Lichess:
+
+```bash
+python scripts/generate_quiet_puzzles.py lichess_db_puzzle.csv.zst
+```
+
+Cada puzzle tático do Lichess começa com o erro humano que o armou. A posição
+**antes** desse erro é candidata, e o lance da partida vira a armadilha. O
+Stockfish avalia todos os lances legais (profundidade 12; os que decidem o
+puzzle são reavaliados em profundidade 18). A posição serve se
+(`chesscheck/quiet.py`):
+
+- está equilibrada (|avaliação| ≤ 2,5 peões) e o lado a jogar não está em xeque;
+- o melhor lance é tranquilo e a linha principal não muda o material em 6
+  meios-lances: não há tática;
+- no máximo metade dos lances é boa (perde ≤ 5 pontos de % de vitória);
+- o lance da partida e ao menos um lance forçante perdem ≥ 15 pontos.
+
+Vale qualquer lance bom. Errando, o app mostra por que o lance perde, sem
+entregar a resposta. Acertando, mostra o melhor lance, as alternativas e o que
+foi jogado na partida original. No modo "Para você", táticas e posições sem
+tática vêm misturadas e os temas só aparecem depois de resolver, como numa
+partida, em que ninguém avisa se há tática. O rating desses puzzles é o do
+puzzle de origem, com desvio 150 (estimativa).
+
 #### Rating tático (Glicko-2)
 
 Cada jogador tem um rating de puzzles calculado com o Glicko-2 (`chesscheck/glicko.py`,

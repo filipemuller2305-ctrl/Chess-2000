@@ -23,13 +23,15 @@ def fresh_db(tmp_path):
 
 @pytest.fixture(autouse=True)
 def local_puzzles_only(tmp_path_factory, monkeypatch):
-    """Os testes não dependem do arquivo opcional de puzzles do Lichess.
+    """Os testes não dependem dos arquivos opcionais de puzzles do Lichess.
 
-    `tests/test_lichess.py` usa seus próprios dados e valida o arquivo real.
+    `tests/test_lichess.py` e `tests/test_quiet.py` usam seus próprios dados
+    e validam os arquivos reais.
     """
     from chesscheck import exercises
 
     monkeypatch.setattr(exercises, "LICHESS_PATH", tmp_path_factory.getbasetemp() / "sem-lichess.json")
+    monkeypatch.setattr(exercises, "QUIET_PATH", tmp_path_factory.getbasetemp() / "sem-quiet.json")
     exercises.reload_puzzles()
     yield
     monkeypatch.undo()
